@@ -1,0 +1,2504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulseOps — Operations Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: #1e40af;
+  --primary-dark: #1e3a8a;
+  --primary-light: #3b82f6;
+  --accent: #f59e0b;
+  --accent-dark: #d97706;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --sidebar-bg: #0f172a;
+  --sidebar-text: #94a3b8;
+  --sidebar-active: #1e40af;
+  --bg: #f1f5f9;
+  --card-bg: #ffffff;
+  --border: #e2e8f0;
+  --text: #1e293b;
+  --text-muted: #64748b;
+  --radius: 10px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+/* ============ LOGIN ============ */
+.login-page {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #1e40af 100%);
+}
+.login-card {
+  background: white; border-radius: 16px; padding: 40px;
+  width: 420px; box-shadow: var(--shadow-lg);
+}
+.login-logo { text-align: center; margin-bottom: 28px; }
+.login-logo h1 { font-size: 1.6rem; color: var(--primary); }
+.login-logo p { color: var(--text-muted); font-size: 0.9rem; margin-top: 4px; }
+.login-card h2 { font-size: 1.3rem; margin-bottom: 20px; color: var(--text); }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 8px;
+  font-size: 0.95rem; transition: border-color 0.2s; color: var(--text); background: white;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+}
+.form-group input.required-missing { border-color: var(--danger); }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all 0.2s; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-secondary { background: #f1f5f9; color: var(--text); }
+.btn-secondary:hover { background: #e2e8f0; }
+.btn-success { background: var(--success); color: white; }
+.btn-success:hover { background: #059669; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: #dc2626; }
+.btn-warning { background: var(--warning); color: white; }
+.btn-warning:hover { background: var(--accent-dark); }
+.btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+.btn-lg { padding: 13px 28px; font-size: 1rem; width: 100%; justify-content: center; }
+.btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+.btn-outline:hover { background: var(--bg); }
+.error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 8px; padding: 8px 12px; background: #fef2f2; border-radius: 6px; border: 1px solid #fecaca; display: none; }
+.error-msg.show { display: block; }
+.success-msg { color: var(--success); font-size: 0.85rem; margin-top: 8px; padding: 8px 12px; background: #f0fdf4; border-radius: 6px; border: 1px solid #bbf7d0; display: none; }
+.success-msg.show { display: block; }
+.text-link { color: var(--primary); text-decoration: none; font-size: 0.88rem; cursor: pointer; }
+.text-link:hover { text-decoration: underline; }
+.login-footer { text-align: center; margin-top: 16px; }
+
+/* ============ APP LAYOUT ============ */
+.app { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 250px; background: var(--sidebar-bg); color: var(--sidebar-text);
+  display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; z-index: 100;
+  overflow-y: auto;
+}
+.sidebar-logo {
+  padding: 20px 20px 16px; border-bottom: 1px solid #1e293b;
+}
+.sidebar-logo h2 { font-size: 1rem; color: white; font-weight: 700; }
+.sidebar-logo p { font-size: 0.75rem; color: var(--sidebar-text); margin-top: 2px; }
+.user-info {
+  display: flex; align-items: center; gap: 10px; padding: 14px 20px;
+  border-bottom: 1px solid #1e293b;
+}
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%; background: var(--primary);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;
+  color: white; flex-shrink: 0; overflow: hidden;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.user-name { font-size: 0.88rem; color: white; font-weight: 600; }
+.user-id { font-size: 0.75rem; color: var(--sidebar-text); }
+.sidebar nav { flex: 1; padding: 12px 0; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 11px 20px;
+  color: var(--sidebar-text); text-decoration: none; font-size: 0.88rem; font-weight: 500;
+  transition: all 0.2s; cursor: pointer; border: none; background: none; width: 100%;
+}
+.nav-item:hover { background: #1e293b; color: white; }
+.nav-item.active { background: var(--sidebar-active); color: white; }
+.nav-item .nav-icon { font-size: 1.1rem; width: 20px; text-align: center; }
+.sidebar-footer { padding: 16px 20px; border-top: 1px solid #1e293b; }
+.logout-btn {
+  width: 100%; padding: 10px; background: transparent; border: 1px solid #334155;
+  color: var(--sidebar-text); border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+  transition: all 0.2s;
+}
+.logout-btn:hover { background: #1e293b; color: white; }
+.content { margin-left: 250px; flex: 1; padding: 0; min-height: 100vh; }
+
+/* ============ SECTION ============ */
+.section { display: none; }
+.section.active { display: block; }
+.section-header {
+  background: white; padding: 16px 28px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  position: sticky; top: 0; z-index: 50;
+}
+.section-title { font-size: 1.2rem; font-weight: 700; color: var(--text); }
+.section-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-top: 1px; }
+.section-body { padding: 20px 28px; }
+
+/* ============ CARDS ============ */
+.card { background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); }
+.card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card-title { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+.card-body { padding: 18px; }
+
+/* ============ METRICS GRID ============ */
+.metrics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.metric-card {
+  background: white; border-radius: var(--radius); padding: 16px 18px;
+  border: 1px solid var(--border); box-shadow: var(--shadow);
+}
+.metric-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.metric-value { font-size: 1.6rem; font-weight: 800; color: var(--text); }
+.metric-value.good { color: var(--success); }
+.metric-value.bad { color: var(--danger); }
+.metric-value.warn { color: var(--warning); }
+.metric-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 3px; }
+.metric-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; margin-top: 4px; }
+.badge-green { background: #dcfce7; color: #166534; }
+.badge-red { background: #fee2e2; color: #991b1b; }
+.badge-yellow { background: #fef9c3; color: #854d0e; }
+
+/* ============ TABLE ============ */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+thead th {
+  background: #f8fafc; padding: 10px 12px; text-align: left;
+  font-weight: 700; color: var(--text-muted); font-size: 0.78rem;
+  text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+tbody td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; color: var(--text); vertical-align: middle; }
+tbody tr:hover { background: #f8fafc; }
+tbody tr.total-row td { background: #f0f9ff; font-weight: 700; border-top: 2px solid var(--primary-light); }
+.editable-cell {
+  background: white;
+  border: 1.5px solid #d1d5db;
+  width: 100%; padding: 5px 8px;
+  font-size: 0.88rem; color: var(--text); text-align: right;
+  border-radius: 6px; transition: all 0.15s;
+  min-width: 90px;
+}
+.editable-cell:focus {
+  outline: none;
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+  background: #eff6ff;
+}
+.editable-cell:hover { border-color: #93c5fd; background: #f8fafc; }
+td.input-col { background: #fafafa; padding: 5px 8px !important; }
+.saved-flash { animation: flashGreen 0.6s ease; }
+@keyframes flashGreen {
+  0%   { background: #dcfce7; }
+  100% { background: transparent; }
+}
+
+/* ============ CONTROLS ROW ============ */
+.controls-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.control-group { display: flex; align-items: center; gap: 8px; }
+.control-label { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.control-input {
+  padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 7px;
+  font-size: 0.88rem; color: var(--text); background: white; transition: border-color 0.2s;
+}
+.control-input:focus { outline: none; border-color: var(--primary-light); }
+.toggle-group { display: flex; border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; }
+.toggle-btn { padding: 8px 16px; border: none; background: white; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); transition: all 0.2s; }
+.toggle-btn.active { background: var(--primary); color: white; }
+.toggle-btn:not(.active):hover { background: #f1f5f9; }
+
+/* ============ MODAL ============ */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  z-index: 1000; align-items: center; justify-content: center; padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: white; border-radius: 14px; width: 100%; max-width: 650px;
+  max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg);
+}
+.modal-lg { max-width: 850px; }
+.modal-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-title { font-size: 1.05rem; font-weight: 700; }
+.modal-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+.modal-close:hover { background: var(--bg); color: var(--text); }
+.modal-body { padding: 22px; }
+.modal-footer { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-grid .full { grid-column: 1 / -1; }
+.required-star { color: var(--danger); }
+
+/* ============ EMPLOYEE CARDS ============ */
+.emp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.emp-card {
+  background: white; border-radius: var(--radius); box-shadow: var(--shadow);
+  border: 1px solid var(--border); padding: 18px; cursor: pointer; transition: all 0.2s;
+}
+.emp-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); border-color: var(--primary-light); }
+.emp-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.emp-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 700; color: white; overflow: hidden; flex-shrink: 0; }
+.emp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.emp-name { font-size: 0.95rem; font-weight: 700; }
+.emp-position { font-size: 0.78rem; color: var(--text-muted); }
+.emp-info-row { display: flex; gap: 6px; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+.emp-info-label { font-weight: 600; width: 80px; flex-shrink: 0; }
+.emp-actions { display: flex; gap: 8px; margin-top: 12px; }
+.search-bar { display: flex; gap: 10px; align-items: center; flex: 1; }
+.search-bar input { flex: 1; }
+
+/* ============ CHARTS ============ */
+.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+.chart-card { background: white; border-radius: var(--radius); border: 1px solid var(--border); padding: 16px; }
+.chart-title { font-size: 0.88rem; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; }
+.chart-container { position: relative; height: 220px; }
+
+/* ============ FILE UPLOAD ============ */
+.file-upload-area {
+  border: 2px dashed var(--border); border-radius: 8px; padding: 18px; text-align: center;
+  cursor: pointer; transition: all 0.2s; background: #fafafa;
+}
+.file-upload-area:hover { border-color: var(--primary-light); background: #eff6ff; }
+.file-upload-area.has-file { border-color: var(--success); background: #f0fdf4; }
+.file-upload-area input[type="file"] { display: none; }
+.file-preview { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.82rem; color: var(--text-muted); }
+.file-preview img { width: 50px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+
+/* ============ MISC ============ */
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+.flex { display: flex; }
+.flex-wrap { flex-wrap: wrap; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.w-full { width: 100%; }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.text-muted { color: var(--text-muted); font-size: 0.85rem; }
+.font-bold { font-weight: 700; }
+.mt-1 { margin-top: 4px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 12px; }
+.mt-4 { margin-top: 16px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-3 { margin-bottom: 12px; }
+.mb-4 { margin-bottom: 16px; }
+.p-3 { padding: 12px; }
+.rounded { border-radius: var(--radius); }
+.bg-white { background: white; }
+.border { border: 1px solid var(--border); }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+.pill-blue { background: #dbeafe; color: #1d4ed8; }
+.pill-green { background: #dcfce7; color: #166534; }
+.pill-red { background: #fee2e2; color: #991b1b; }
+.pill-yellow { background: #fef9c3; color: #854d0e; }
+.pill-gray { background: #f1f5f9; color: #475569; }
+.section-divider { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin: 16px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.kpi-group-header { background: #f8fafc; padding: 8px 12px; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.no-data { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+.no-data-icon { font-size: 2.5rem; margin-bottom: 10px; }
+.tooltip { position: relative; }
+.tooltip:hover::after { content: attr(data-tip); position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; white-space: nowrap; z-index: 200; }
+.input-with-unit { display: flex; align-items: center; border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; background: white; }
+.input-with-unit input { border: none; flex: 1; padding: 8px 10px; font-size: 0.88rem; }
+.input-with-unit input:focus { outline: none; }
+.input-with-unit .unit { padding: 8px 10px; background: #f8fafc; font-size: 0.82rem; color: var(--text-muted); border-left: 1px solid var(--border); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.doc-link { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #eff6ff; color: var(--primary); border-radius: 6px; font-size: 0.8rem; cursor: pointer; border: 1px solid #bfdbfe; }
+.doc-link:hover { background: #dbeafe; }
+.highlight-row td { background: #fffbeb !important; }
+/* ============ MONTH PICKER BAR ============ */
+.month-picker-bar {
+  display: flex; align-items: center; gap: 8px;
+  background: #f8fafc; border-top: 1px solid var(--border);
+  padding: 10px 28px; overflow-x: auto;
+}
+.mpb-year-btn {
+  background: white; border: 1.5px solid var(--border); border-radius: 6px;
+  padding: 5px 10px; cursor: pointer; font-size: 0.85rem; color: var(--text);
+  flex-shrink: 0; transition: all 0.15s; font-weight: 700;
+}
+.mpb-year-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+.mpb-year-label {
+  font-size: 1rem; font-weight: 800; color: var(--primary); min-width: 48px;
+  text-align: center; flex-shrink: 0;
+}
+.mpb-months {
+  display: flex; gap: 6px; overflow-x: auto; flex: 1;
+  scrollbar-width: thin; padding-bottom: 2px;
+}
+.mpb-months::-webkit-scrollbar { height: 4px; }
+.mpb-months::-webkit-scrollbar-track { background: transparent; }
+.mpb-months::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+.mpb-month-btn {
+  flex-shrink: 0; padding: 7px 14px; border-radius: 20px; border: 1.5px solid var(--border);
+  background: white; cursor: pointer; font-size: 0.82rem; font-weight: 600;
+  color: var(--text-muted); transition: all 0.15s; white-space: nowrap;
+}
+.mpb-month-btn:hover { border-color: var(--primary-light); color: var(--primary); background: #eff6ff; }
+.mpb-month-btn.active {
+  background: var(--primary); color: white; border-color: var(--primary);
+  box-shadow: 0 2px 8px rgba(30,64,175,0.3);
+}
+.mpb-month-btn.has-data { border-color: var(--success); }
+.mpb-month-btn.has-data:not(.active) { color: var(--success); }
+.mpb-month-btn.future { opacity: 0.4; cursor: not-allowed; }
+
+/* ============ ACCESS GATE ============ */
+.access-gate {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0f172a 100%);
+  position: fixed; inset: 0; z-index: 9999;
+}
+.access-card {
+  background: white; border-radius: 18px; padding: 44px 40px;
+  width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,0.4); text-align: center;
+}
+.access-lock { font-size: 3rem; margin-bottom: 12px; }
+.access-card h2 { font-size: 1.4rem; color: var(--text); margin-bottom: 6px; }
+.access-card p { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 24px; }
+.access-input {
+  width: 100%; padding: 14px 18px; font-size: 1.1rem; letter-spacing: 0.15em;
+  border: 2px solid var(--border); border-radius: 10px; text-align: center;
+  font-weight: 700; transition: border-color 0.2s; color: var(--text);
+}
+.access-input:focus { outline: none; border-color: var(--primary-light); }
+.access-input.shake {
+  animation: shake 0.4s ease;
+  border-color: var(--danger);
+  background: #fff5f5;
+}
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%,60% { transform: translateX(-8px); }
+  40%,80% { transform: translateX(8px); }
+}
+.access-attempts { font-size: 0.8rem; color: var(--danger); margin-top: 8px; min-height: 20px; }
+
+@media (max-width: 900px) {
+  .sidebar { width: 220px; }
+  .content { margin-left: 220px; }
+  .chart-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 650px) {
+  .sidebar { width: 60px; }
+  .sidebar .sidebar-logo p, .user-name, .user-id, .nav-item span, .logout-btn { display: none; }
+  .content { margin-left: 60px; }
+  .section-body { padding: 14px; }
+  .metrics-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ ACCESS GATE ═══════════════════════ -->
+<div id="accessGate" class="access-gate">
+  <div class="access-card">
+    <div class="access-lock">🔐</div>
+    <h2>Private Dashboard</h2>
+    <p>Enter the site access code to continue</p>
+    <input type="password" class="access-input" id="accessCodeInput"
+      placeholder="• • • • • • • •"
+      onkeydown="if(event.key==='Enter') gate.check()"
+      autocomplete="off" />
+    <div class="access-attempts" id="accessMsg"></div>
+    <button class="btn btn-primary btn-lg mt-3" onclick="gate.check()" style="margin-top:16px">
+      Unlock →
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════ LOGIN PAGE ═══════════════════════ -->
+<div id="loginPage" class="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <h1>⚡ PulseOps</h1>
+      <p>Operations Dashboard</p>
+    </div>
+
+    <!-- Login Form -->
+    <div id="loginForm">
+      <h2>Sign In</h2>
+      <div class="form-group mt-3">
+        <label>Employee ID</label>
+        <input type="text" id="loginUsername" placeholder="Enter your Employee ID" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label>Password (Iqama Number)</label>
+        <input type="password" id="loginPassword" placeholder="Enter your Iqama Number" autocomplete="current-password" />
+      </div>
+      <div id="loginError" class="error-msg"></div>
+      <button class="btn btn-primary btn-lg mt-3" onclick="auth.login()">Sign In</button>
+      <div class="login-footer mt-2">
+        <a class="text-link" onclick="switchToCreate()">Create a Profile</a>
+      </div>
+    </div>
+
+    <!-- Create Profile Form -->
+    <div id="createForm" style="display:none">
+      <h2>Create Profile</h2>
+      <p class="text-muted mb-3">Your Iqama Number will be your login password.</p>
+      <div class="form-group">
+        <label>Employee ID <span class="required-star">*</span></label>
+        <input type="text" id="cpEmpId" placeholder="e.g. EMP001" />
+      </div>
+      <div class="form-group">
+        <label>Full Name <span class="required-star">*</span></label>
+        <input type="text" id="cpName" placeholder="Full name" />
+      </div>
+      <div class="form-group">
+        <label>Company <span class="required-star">*</span></label>
+        <input type="text" id="cpCompany" placeholder="Company name" />
+      </div>
+      <div class="form-group">
+        <label>Iqama Number <span class="required-star">*</span> (becomes your password)</label>
+        <input type="text" id="cpIqama" placeholder="Iqama number" />
+      </div>
+      <div class="form-group">
+        <label>Phone Number <span class="required-star">*</span></label>
+        <input type="tel" id="cpPhone" placeholder="+966 5X XXX XXXX" />
+      </div>
+      <div class="form-group">
+        <label>Position</label>
+        <input type="text" id="cpPosition" placeholder="Job title / position" />
+      </div>
+      <div id="cpError" class="error-msg"></div>
+      <div id="cpSuccess" class="success-msg"></div>
+      <button class="btn btn-primary btn-lg mt-3" onclick="auth.createProfile()">Create Profile</button>
+      <div class="login-footer mt-2">
+        <a class="text-link" onclick="switchToLogin()">Back to Sign In</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ MAIN APP ═══════════════════════ -->
+<div id="mainApp" style="display:none" class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h2 id="sidebarOutletName">🏪 AL-QUSUR 233</h2>
+      <p>⚡ PulseOps</p>
+    </div>
+    <div class="user-info">
+      <div class="avatar" id="sidebarAvatar">A</div>
+      <div>
+        <div class="user-name" id="sidebarName">User</div>
+        <div class="user-id" id="sidebarId">ID: —</div>
+      </div>
+    </div>
+    <!-- Outlet Selector -->
+    <div id="outletSelectorWrap" style="padding:10px 14px;border-bottom:1px solid #1e293b;display:none">
+      <div style="font-size:0.7rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px">Active Store</div>
+      <select id="outletSelector" onchange="switchOutlet(this.value)"
+        style="width:100%;background:#1e293b;color:white;border:1px solid #334155;border-radius:6px;padding:7px 10px;font-size:0.83rem;cursor:pointer">
+      </select>
+    </div>
+    <nav>
+      <button class="nav-item active" id="nav-sales" onclick="showSection('sales')">
+        <span class="nav-icon">📊</span> <span>Sales Performance</span>
+      </button>
+      <button class="nav-item" id="nav-kpi" onclick="showSection('kpi')">
+        <span class="nav-icon">📈</span> <span>KPI Dashboard</span>
+      </button>
+      <button class="nav-item" id="nav-employees" onclick="showSection('employees')">
+        <span class="nav-icon">👥</span> <span>Employee Details</span>
+      </button>
+      <!-- Admin-only nav -->
+      <div id="adminNav" style="display:none">
+        <div style="padding:10px 20px 4px;font-size:0.68rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.07em;">Admin</div>
+        <button class="nav-item" id="nav-outlets" onclick="showSection('outlets')">
+          <span class="nav-icon">🏪</span> <span>Manage Outlets</span>
+        </button>
+        <button class="nav-item" id="nav-users" onclick="showSection('users')">
+          <span class="nav-icon">🔑</span> <span>Manage Users</span>
+        </button>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div id="sidebarRoleBadge" style="font-size:0.72rem;color:#64748b;margin-bottom:8px;text-align:center"></div>
+      <button class="logout-btn" onclick="auth.logout()">↩ Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content">
+
+    <!-- ═══ SALES PERFORMANCE ═══ -->
+    <section id="salesSection" class="section active">
+      <div class="section-header" style="flex-direction:column; align-items:stretch; gap:12px; padding-bottom:0">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding-bottom:12px">
+          <div>
+            <div class="section-title">📊 Sales Performance</div>
+            <div class="section-subtitle" id="salesMonthLabel">—</div>
+          </div>
+          <div class="controls-row" style="margin:0">
+            <div class="control-group">
+              <span class="control-label">Daily Target (SAR):</span>
+              <input type="number" class="control-input" id="salesDailyTarget" placeholder="Enter target" style="width:150px" oninput="sales.updateDailyTarget()" />
+            </div>
+            <button class="btn btn-success btn-sm" onclick="sales.saveData()">💾 Save</button>
+          </div>
+        </div>
+        <!-- Visual Month Picker -->
+        <div class="month-picker-bar">
+          <button class="mpb-year-btn" onclick="sales.changePickerYear(-1)">◀</button>
+          <span class="mpb-year-label" id="pickerYear">2026</span>
+          <button class="mpb-year-btn" onclick="sales.changePickerYear(1)">▶</button>
+          <div class="mpb-months" id="pickerMonths"></div>
+        </div>
+      </div>
+
+      <div class="section-body">
+        <!-- Summary Metric Cards -->
+        <div class="metrics-grid" id="salesMetrics">
+          <div class="metric-card">
+            <div class="metric-label">Daily Target</div>
+            <div class="metric-value" id="mDailyTarget">—</div>
+            <div class="metric-sub">Per day</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">MTD Target</div>
+            <div class="metric-value" id="mMtdTarget">—</div>
+            <div class="metric-sub" id="mMtdTargetDays">Days elapsed</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">MTD Actual</div>
+            <div class="metric-value" id="mMtdActual">—</div>
+            <div class="metric-sub" id="mMtdPct">vs target</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">MTD Transactions</div>
+            <div class="metric-value" id="mMtdTrans">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Avg Check (AVC)</div>
+            <div class="metric-value" id="mAvgCheck">—</div>
+            <div class="metric-sub">Sale / Transaction</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">IPT</div>
+            <div class="metric-value" id="mIpt">—</div>
+            <div class="metric-sub">Incidents per 1000 TX</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Total Complaints</div>
+            <div class="metric-value" id="mComplaints">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Avg SOS</div>
+            <div class="metric-value" id="mSos">—</div>
+            <div class="metric-sub">Target ≤ 6 min | <span style="color:var(--success)">●</span> ≤6 <span style="color:var(--danger)">●</span> &gt;6</div>
+          </div>
+        </div>
+
+        <!-- Daily Data Entry Table — shown FIRST so it's immediately visible -->
+        <div class="card mb-4">
+          <div class="card-header" style="flex-wrap:wrap; gap:10px;">
+            <div>
+              <span class="card-title">📝 Daily Data Entry</span>
+              <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">
+                Type directly into the cells below — data saves automatically
+              </div>
+            </div>
+            <div class="controls-row" style="margin:0; gap:8px; flex-wrap:wrap;">
+              <div class="control-group">
+                <span class="control-label">Filter From:</span>
+                <input type="date" class="control-input" id="dateFrom" onchange="sales.filterDates()" />
+              </div>
+              <div class="control-group">
+                <span class="control-label">To:</span>
+                <input type="date" class="control-input" id="dateTo" onchange="sales.filterDates()" />
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="sales.resetDateFilter()">Reset</button>
+              <span class="text-muted" id="tableRowCount" style="align-self:center;"></span>
+            </div>
+          </div>
+          <div style="padding:0">
+            <div class="table-wrapper">
+              <table id="salesTable">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Day</th>
+                    <th style="text-align:right;color:var(--primary)">Daily Target</th>
+                    <th style="text-align:right;background:#fff7ed;color:#c2410c">★ Actual Sales</th>
+                    <th style="text-align:right;background:#f0fdf4;color:#166534">★ Transactions</th>
+                    <th style="text-align:right;background:#fef2f2;color:#991b1b">★ Complaints</th>
+                    <th style="text-align:right;background:#f0f9ff;color:#0369a1">★ SOS (mins)</th>
+                    <th style="text-align:right">Avg Check</th>
+                    <th style="text-align:right">IPT</th>
+                  </tr>
+                  <tr style="background:#fffbeb;">
+                    <td colspan="3" style="padding:6px 12px; font-size:0.75rem; color:var(--text-muted); font-style:italic;">
+                      ★ = editable fields — click any highlighted cell and type your value
+                    </td>
+                    <td colspan="6"></td>
+                  </tr>
+                </thead>
+                <tbody id="salesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="chart-grid mb-4">
+          <div class="chart-card">
+            <div class="chart-title">Daily Sales — Target vs Actual</div>
+            <div class="chart-container"><canvas id="salesBarChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">MTD Cumulative Progress</div>
+            <div class="chart-container"><canvas id="salesLineChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ KPI DASHBOARD ═══ -->
+    <section id="kpiSection" class="section">
+      <div class="section-header">
+        <div>
+          <div class="section-title">📈 KPI Dashboard</div>
+          <div class="section-subtitle">Monthly, Quarterly & Annual Performance</div>
+        </div>
+        <div class="controls-row" style="margin:0">
+          <div class="toggle-group">
+            <button class="toggle-btn active" id="kpiToggleM" onclick="kpi.setView('monthly')">Monthly</button>
+            <button class="toggle-btn" id="kpiToggleQ" onclick="kpi.setView('quarterly')">Quarterly</button>
+            <button class="toggle-btn" id="kpiToggleA" onclick="kpi.setView('annual')">Annual</button>
+          </div>
+          <div class="control-group" id="kpiMonthCtrl">
+            <select class="control-input" id="kpiMonthSelect" onchange="kpi.loadView()"></select>
+          </div>
+          <div class="control-group" id="kpiQuarterCtrl" style="display:none">
+            <select class="control-input" id="kpiQuarterSelect" onchange="kpi.loadView()"></select>
+          </div>
+          <div class="control-group">
+            <select class="control-input" id="kpiYearSelect" onchange="kpi.loadView()"></select>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="kpi.openEditModal()">✏️ Edit / Add Data</button>
+        </div>
+      </div>
+
+      <div class="section-body">
+        <!-- KPI Summary Cards -->
+        <div class="metrics-grid" id="kpiMetrics">
+          <div class="metric-card">
+            <div class="metric-label">Target</div>
+            <div class="metric-value" id="kpiTarget">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Actual Sales</div>
+            <div class="metric-value" id="kpiActual">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Achievement %</div>
+            <div class="metric-value" id="kpiAchPct">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Orders (TX)</div>
+            <div class="metric-value" id="kpiOrders">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Avg Check (AVC)</div>
+            <div class="metric-value" id="kpiAvc">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">IPT</div>
+            <div class="metric-value" id="kpiIpt">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">SOS</div>
+            <div class="metric-value" id="kpiSos">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Quality Score</div>
+            <div class="metric-value" id="kpiQuality">—</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="chart-grid mb-4">
+          <div class="chart-card">
+            <div class="chart-title">Target vs Actual Sales</div>
+            <div class="chart-container"><canvas id="kpiSalesChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Average Check (AVC) Trend</div>
+            <div class="chart-container"><canvas id="kpiAvcChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">IPT Trend</div>
+            <div class="chart-container"><canvas id="kpiIptChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Mystery Shopper / Quality</div>
+            <div class="chart-container"><canvas id="kpiQualityChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- KPI Detail Table -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">KPI Detail Table</span>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrapper">
+              <table id="kpiTable">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Quarter</th>
+                    <th style="text-align:right">Target</th>
+                    <th style="text-align:right">Actual</th>
+                    <th style="text-align:right">Ach%</th>
+                    <th style="text-align:right">Orders</th>
+                    <th style="text-align:right">AVC</th>
+                    <th style="text-align:right">SOS (min)</th>
+                    <th style="text-align:right">CRM</th>
+                    <th style="text-align:right">IPT</th>
+                    <th style="text-align:right">Quality</th>
+                    <th style="text-align:right">Mystery</th>
+                    <th style="text-align:right">Waste%</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="kpiTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ EMPLOYEE DETAILS ═══ -->
+    <section id="employeesSection" class="section">
+      <div class="section-header">
+        <div>
+          <div class="section-title">👥 Employee Details</div>
+          <div class="section-subtitle" id="empCount">—</div>
+        </div>
+        <div class="controls-row" style="margin:0">
+          <div class="search-bar">
+            <input type="text" class="control-input" id="empSearch" placeholder="Search by name, ID, company…" oninput="emp.search()" style="width:240px" />
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="emp.openAddModal()">+ Add Employee</button>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="emp-grid" id="empGrid"></div>
+        <div class="no-data" id="empNoData" style="display:none">
+          <div class="no-data-icon">👤</div>
+          <div>No employees found</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ OUTLETS MANAGEMENT ═══ -->
+    <section id="outletsSection" class="section">
+      <div class="section-header">
+        <div>
+          <div class="section-title">🏪 Manage Outlets</div>
+          <div class="section-subtitle">Add and manage store outlets</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="outlets.openAddModal()">+ Add Outlet</button>
+      </div>
+      <div class="section-body">
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrapper">
+              <table id="outletsTable">
+                <thead>
+                  <tr>
+                    <th>Store Name</th>
+                    <th>Store Number</th>
+                    <th>Location</th>
+                    <th>ID</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="outletsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ USERS MANAGEMENT ═══ -->
+    <section id="usersSection" class="section">
+      <div class="section-header">
+        <div>
+          <div class="section-title">🔑 Manage Users</div>
+          <div class="section-subtitle">Control user roles and store access</div>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrapper">
+              <table id="usersTable">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Employee ID</th>
+                    <th>Company</th>
+                    <th>Role</th>
+                    <th>Outlet Access</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ═══════════════════════ MODALS ═══════════════════════ -->
+
+<!-- KPI Edit Modal -->
+<div class="modal-overlay" id="kpiEditModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title">✏️ Edit KPI Data</div>
+      <button class="modal-close" onclick="closeModal('kpiEditModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group mb-3">
+        <label>Select Month <span class="required-star">*</span></label>
+        <select class="control-input w-full" id="kpiEditMonth"></select>
+      </div>
+      <div class="section-divider">Sales & Revenue</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Target (SAR)</label>
+          <input type="number" class="control-input w-full" id="ke_target" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Actual Sales (SAR)</label>
+          <input type="number" class="control-input w-full" id="ke_actual" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Target ADS (per day)</label>
+          <input type="number" class="control-input w-full" id="ke_targetAds" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Actual ADS</label>
+          <input type="number" class="control-input w-full" id="ke_actualAds" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Orders / Transactions</label>
+          <input type="number" class="control-input w-full" id="ke_orders" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Walk-in / TA TC</label>
+          <input type="number" class="control-input w-full" id="ke_walkin" placeholder="0" />
+        </div>
+      </div>
+      <div class="section-divider">Operational KPIs</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>SOS (%)</label>
+          <input type="number" step="0.01" class="control-input w-full" id="ke_sos" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>CRM (Complaints)</label>
+          <input type="number" class="control-input w-full" id="ke_crm" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Quality Score</label>
+          <input type="number" step="0.1" class="control-input w-full" id="ke_quality" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Mystery Shopper</label>
+          <input type="number" step="0.1" class="control-input w-full" id="ke_mystery" placeholder="0" />
+        </div>
+      </div>
+      <div class="section-divider">Cost & Efficiency</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Ideal Food Cost %</label>
+          <input type="number" step="0.01" class="control-input w-full" id="ke_idealPct" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Actual Food Cost %</label>
+          <input type="number" step="0.01" class="control-input w-full" id="ke_actualPct" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Waste %</label>
+          <input type="number" step="0.01" class="control-input w-full" id="ke_wastePct" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>PAC</label>
+          <input type="number" step="0.01" class="control-input w-full" id="ke_pac" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>EBITDA</label>
+          <input type="number" step="0.01" class="control-input w-full" id="ke_ebidta" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Labour Cost</label>
+          <input type="number" step="0.01" class="control-input w-full" id="ke_labour" placeholder="0" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('kpiEditModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="kpi.saveEdit()">💾 Save KPI Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- Employee Add/Edit Modal -->
+<div class="modal-overlay" id="empModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title" id="empModalTitle">Add Employee</div>
+      <button class="modal-close" onclick="closeModal('empModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="empEditId" />
+      <div class="section-divider">Personal Information</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Employee Name <span class="required-star">*</span></label>
+          <input type="text" class="control-input w-full" id="em_name" placeholder="Full name" />
+        </div>
+        <div class="form-group">
+          <label>Employee Number <span class="required-star">*</span></label>
+          <input type="text" class="control-input w-full" id="em_empNum" placeholder="EMP001" />
+        </div>
+        <div class="form-group">
+          <label>Company <span class="required-star">*</span></label>
+          <input type="text" class="control-input w-full" id="em_company" placeholder="Company name" />
+        </div>
+        <div class="form-group">
+          <label>Employee Position</label>
+          <input type="text" class="control-input w-full" id="em_position" placeholder="e.g. Manager" />
+        </div>
+        <div class="form-group">
+          <label>Iqama Number <span class="required-star">*</span></label>
+          <input type="text" class="control-input w-full" id="em_iqamaNum" placeholder="Iqama number" />
+        </div>
+        <div class="form-group">
+          <label>Phone Number <span class="required-star">*</span></label>
+          <input type="tel" class="control-input w-full" id="em_phone" placeholder="+966 5X XXX XXXX" />
+        </div>
+        <div class="form-group">
+          <label>Passport Number</label>
+          <input type="text" class="control-input w-full" id="em_passport" placeholder="Passport number" />
+        </div>
+        <div class="form-group">
+          <label>Baladiya Card Number</label>
+          <input type="text" class="control-input w-full" id="em_baladiyaNum" placeholder="Baladiya card number" />
+        </div>
+        <div class="form-group">
+          <label>Baladiya Card Expiry</label>
+          <input type="date" class="control-input w-full" id="em_baladiyaExp" />
+        </div>
+      </div>
+      <div class="section-divider">Profile Photo</div>
+      <div class="file-upload-area" id="photoUploadArea" onclick="document.getElementById('photoFileInput').click()">
+        <input type="file" id="photoFileInput" accept="image/*" onchange="emp.handleFileUpload('photo', this)" />
+        <div>📷 Click to upload profile photo (JPG, PNG)</div>
+        <div class="text-muted mt-1" style="font-size:0.8rem">Supports image files</div>
+        <div class="file-preview" id="photoPreview" style="justify-content:center; display:none"></div>
+      </div>
+      <div class="section-divider">Document Uploads</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Iqama Document</label>
+          <div class="file-upload-area" id="iqamaUploadArea" onclick="document.getElementById('iqamaFileInput').click()">
+            <input type="file" id="iqamaFileInput" accept="image/*,application/pdf" onchange="emp.handleFileUpload('iqama', this)" />
+            <div>📎 Upload Iqama Document</div>
+            <div class="text-muted mt-1" style="font-size:0.8rem">Image or PDF</div>
+            <div class="file-preview" id="iqamaPreview" style="justify-content:center; display:none"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Passport Document</label>
+          <div class="file-upload-area" id="passportUploadArea" onclick="document.getElementById('passportFileInput').click()">
+            <input type="file" id="passportFileInput" accept="image/*,application/pdf" onchange="emp.handleFileUpload('passport', this)" />
+            <div>📎 Upload Passport Document</div>
+            <div class="text-muted mt-1" style="font-size:0.8rem">Image or PDF</div>
+            <div class="file-preview" id="passportPreview" style="justify-content:center; display:none"></div>
+          </div>
+        </div>
+      </div>
+      <div id="empError" class="error-msg mt-2"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('empModal')">Cancel</button>
+      <button class="btn btn-primary" id="empSaveBtn" onclick="emp.saveEmployee()">💾 Save Employee</button>
+    </div>
+  </div>
+</div>
+
+<!-- Outlet Add/Edit Modal -->
+<div class="modal-overlay" id="outletModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="outletModalTitle">Add Outlet</div>
+      <button class="modal-close" onclick="closeModal('outletModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="outletEditId" />
+      <div class="form-group">
+        <label>Store Name <span class="required-star">*</span></label>
+        <input type="text" class="control-input w-full" id="ol_name" placeholder="e.g. AL-QUSUR" />
+      </div>
+      <div class="form-group">
+        <label>Store Number <span class="required-star">*</span></label>
+        <input type="text" class="control-input w-full" id="ol_number" placeholder="e.g. 233" />
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" class="control-input w-full" id="ol_location" placeholder="City / Area" />
+      </div>
+      <div id="outletError" class="error-msg mt-2"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('outletModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="outlets.saveOutlet()">💾 Save Outlet</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Edit Modal -->
+<div class="modal-overlay" id="userEditModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Edit User Access</div>
+      <button class="modal-close" onclick="closeModal('userEditModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ue_userId" />
+      <div class="form-group mb-3">
+        <div id="ue_userInfo" style="padding:12px;background:#f8fafc;border-radius:8px;font-size:0.88rem;"></div>
+      </div>
+      <div class="form-group">
+        <label>Role</label>
+        <select class="control-input w-full" id="ue_role">
+          <option value="staff">Staff</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <div class="form-group" id="ue_accessWrap">
+        <label>Outlet Access</label>
+        <div id="ue_outletCheckboxes" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;padding:10px;background:#f8fafc;border-radius:8px;border:1.5px solid var(--border)">
+        </div>
+        <div style="margin-top:8px">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="ue_allAccess" onchange="usersAdmin.toggleAllAccess(this)" />
+            <span style="font-size:0.85rem;font-weight:600">All Outlets (Admin Access)</span>
+          </label>
+        </div>
+      </div>
+      <div id="userEditError" class="error-msg mt-2"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('userEditModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="usersAdmin.saveUser()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Employee View Modal -->
+<div class="modal-overlay" id="empViewModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title">Employee Profile</div>
+      <button class="modal-close" onclick="closeModal('empViewModal')">✕</button>
+    </div>
+    <div class="modal-body" id="empViewBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('empViewModal')">Close</button>
+      <button class="btn btn-primary" id="empViewEditBtn">✏️ Edit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// ACCESS GATE
+// ═══════════════════════════════════════════════════════════════
+const SITE_CODE = 'ALQUSUR233';   // ← change this to your preferred code
+const GATE_KEY  = 'app_gate_v1';  // localStorage key
+
+const gate = {
+  _attempts: 0,
+
+  init() {
+    // If already unlocked on this device, skip gate
+    try {
+      if (localStorage.getItem(GATE_KEY) === '1') {
+        this.unlock(false);
+        return;
+      }
+    } catch(e) {}
+    document.getElementById('accessGate').style.display = 'flex';
+    setTimeout(() => document.getElementById('accessCodeInput').focus(), 100);
+  },
+
+  check() {
+    const input = document.getElementById('accessCodeInput');
+    const val = input.value.trim().toUpperCase();
+    const msgEl = document.getElementById('accessMsg');
+
+    if (val === SITE_CODE.toUpperCase()) {
+      // Correct — save and proceed
+      try { localStorage.setItem(GATE_KEY, '1'); } catch(e) {}
+      input.style.borderColor = 'var(--success)';
+      input.style.background = '#f0fdf4';
+      msgEl.style.color = 'var(--success)';
+      msgEl.textContent = '✓ Access granted';
+      setTimeout(() => this.unlock(true), 600);
+    } else {
+      // Wrong code
+      this._attempts++;
+      input.value = '';
+      input.classList.remove('shake');
+      void input.offsetWidth; // force reflow to restart animation
+      input.classList.add('shake');
+      msgEl.textContent = this._attempts >= 3
+        ? `Incorrect code — ${this._attempts} failed attempt${this._attempts !== 1 ? 's' : ''}`
+        : 'Incorrect code. Please try again.';
+      setTimeout(() => input.classList.remove('shake'), 500);
+    }
+  },
+
+  unlock(animate) {
+    const gateEl = document.getElementById('accessGate');
+    if (animate) {
+      gateEl.style.transition = 'opacity 0.4s ease';
+      gateEl.style.opacity = '0';
+      setTimeout(() => { gateEl.style.display = 'none'; }, 420);
+    } else {
+      gateEl.style.display = 'none';
+    }
+  }
+};
+
+// Run gate check immediately before anything else
+document.addEventListener('DOMContentLoaded', () => { gate.init(); initApp(); });
+
+// ═══════════════════════════════════════════════════════════════
+// DATA STORE
+// ═══════════════════════════════════════════════════════════════
+// In-memory store as fallback when localStorage is unavailable
+const _mem = {};
+// Currently active outlet — set after login
+let currentOutletId = 'outlet-233';
+
+const db = {
+  get: k => {
+    try {
+      const v = localStorage.getItem(k);
+      if (v !== null) return JSON.parse(v);
+    } catch(e) {}
+    return k in _mem ? _mem[k] : null;
+  },
+  set: (k, v) => {
+    _mem[k] = v;
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {}
+  },
+  del: k => {
+    delete _mem[k];
+    try { localStorage.removeItem(k); } catch(e) {}
+  },
+  getUsers: () => db.get('app_users') || [],
+  saveUsers: u => db.set('app_users', u),
+  getCurrentUser: () => db.get('app_currentUser'),
+  setCurrentUser: u => db.set('app_currentUser', u),
+  clearCurrentUser: () => db.del('app_currentUser'),
+  // Outlets
+  getOutlets: () => db.get('app_outlets') || [{ id: 'outlet-233', name: 'AL-QUSUR', number: '233', location: '' }],
+  saveOutlets: o => db.set('app_outlets', o),
+  // All data keys are now outlet-scoped
+  getSales: ym => db.get('app_sales_' + currentOutletId + '_' + ym) || { dailyTarget: 0, entries: {} },
+  saveSales: (ym, d) => db.set('app_sales_' + currentOutletId + '_' + ym, d),
+  getKpi: ym => db.get('app_kpi_' + currentOutletId + '_' + ym),
+  saveKpi: (ym, d) => db.set('app_kpi_' + currentOutletId + '_' + ym, d),
+  getEmployees: () => db.get('app_employees_' + currentOutletId) || [],
+  saveEmployees: e => db.set('app_employees_' + currentOutletId, e),
+};
+
+// ═══════════════════════════════════════════════════════════════
+// PRELOADED KPI DATA FROM EXCEL
+// ═══════════════════════════════════════════════════════════════
+const PRELOADED_KPI = {
+  '2024-08': { month: '2024-08', target: 405283, actual: 394024, targetAds: 13074, actualAds: 13134, orders: 8724, sos: 11.34, crm: 10, ipt: 1.15, quality: 66, googleReview: 4.4 },
+  '2024-09': { month: '2024-09', target: 370560, actual: 445797, targetAds: 12352, actualAds: 14860, orders: 9829, sos: 10.37, crm: 4, ipt: 0.41, quality: 70, googleReview: 4.5 },
+  '2025-10': { month: '2025-10', target: 340578, actual: 258884, orders: 6726, crm: 1, ipt: 0.149, quality: 60, mystery: 90 },
+  '2025-11': { month: '2025-11', target: 315000, actual: 282824, orders: 7453, crm: 3, ipt: 0.403, quality: 70, mystery: 82 },
+  '2025-12': { month: '2025-12', target: 325376, actual: 294973, orders: 7688, crm: 2, ipt: 0.260, mystery: 86 },
+  '2026-01': { month: '2026-01', target: 314092, actual: 310799, targetAds: 10132, actualAds: 10026, orders: 7547, walkin: 4055, sos: 8.2, crm: 2, ipt: 0.493, quality: 75, idealPct: 32.33, actualPct: 36.13, wastePct: 1.03, pac: 0.24, ebidta: 0.13, labour: 0.19, mystery: 87 },
+  '2026-02': { month: '2026-02', target: 269808, actual: 263428, targetAds: 9636, actualAds: 9408, orders: 7263, walkin: 4924, sos: 9.9, crm: 3, ipt: 0.609, idealPct: 35.58, actualPct: 38.82, wastePct: 1.24, pac: 0.2, ebidta: 0.07, labour: 0.23, mystery: 88 },
+  '2026-03': { month: '2026-03', target: 328941, actual: 296306, targetAds: 10611, actualAds: 9558, orders: 7782, walkin: 4161, sos: 6.59, crm: 1, ipt: 0.240, quality: 69, idealPct: 33.78, actualPct: 36.9, wastePct: 1.17, pac: 0.19, ebidta: 0.08, labour: 0.21 },
+  '2026-04': { month: '2026-04', target: 321840, actual: 304594, targetAds: 10728, actualAds: 10153, orders: 7645, walkin: 3939, sos: 6.23, crm: 2, ipt: 0.508, idealPct: 31.71, actualPct: 35.01, wastePct: 1.50, mystery: 98 },
+};
+
+function initPreloadedKpi() {
+  Object.entries(PRELOADED_KPI).forEach(([ym, data]) => {
+    if (!db.getKpi(ym)) db.saveKpi(ym, data);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const QUARTERS = { 'Q1': [1,2,3], 'Q2': [4,5,6], 'Q3': [7,8,9], 'Q4': [10,11,12] };
+
+function fmt(n, decimals = 0) {
+  if (n === null || n === undefined || n === '' || isNaN(n)) return '—';
+  return Number(n).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+function fmtSAR(n) { return n ? 'SAR ' + fmt(n) : '—'; }
+function fmtPct(n) { return n ? fmt(n * 100, 1) + '%' : '—'; }
+function fmtPctRaw(n) { return n !== null && n !== undefined ? fmt(n, 1) + '%' : '—'; }
+function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+function getDayName(dateStr) { const d = new Date(dateStr); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]; }
+function padTwo(n) { return String(n).padStart(2,'0'); }
+function ymKey(y, m) { return y + '-' + padTwo(m); }
+function ymToLabel(ym) { const [y,m] = ym.split('-'); return MONTHS[parseInt(m)-1] + ' ' + y; }
+function getQuarter(m) { if ([1,2,3].includes(m)) return 'Q1'; if ([4,5,6].includes(m)) return 'Q2'; if ([7,8,9].includes(m)) return 'Q3'; return 'Q4'; }
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2); }
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+
+function showToast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;
+    background:${type === 'success' ? '#10b981' : '#ef4444'};color:white;font-weight:600;
+    font-size:0.88rem;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,0.2);`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// ═══════════════════════════════════════════════════════════════
+// AUTH MODULE
+// ═══════════════════════════════════════════════════════════════
+const auth = {
+  login() {
+    const u = document.getElementById('loginUsername').value.trim();
+    const p = document.getElementById('loginPassword').value.trim();
+    const errEl = document.getElementById('loginError');
+    errEl.classList.remove('show');
+    if (!u || !p) { errEl.textContent = 'Please enter Employee ID and Iqama Number.'; errEl.classList.add('show'); return; }
+    const users = db.getUsers();
+    const user = users.find(x => x.employeeId.toLowerCase() === u.toLowerCase() && x.iqamaNumber === p);
+    if (!user) { errEl.textContent = 'Invalid Employee ID or Iqama Number.'; errEl.classList.add('show'); return; }
+    db.setCurrentUser(user);
+    this.enterApp(user);
+  },
+  createProfile() {
+    const empId = document.getElementById('cpEmpId').value.trim();
+    const name = document.getElementById('cpName').value.trim();
+    const company = document.getElementById('cpCompany').value.trim();
+    const iqama = document.getElementById('cpIqama').value.trim();
+    const phone = document.getElementById('cpPhone').value.trim();
+    const position = document.getElementById('cpPosition').value.trim();
+    const errEl = document.getElementById('cpError');
+    const sucEl = document.getElementById('cpSuccess');
+    errEl.classList.remove('show'); sucEl.classList.remove('show');
+    if (!empId || !name || !company || !iqama || !phone) {
+      errEl.textContent = 'Please fill all required fields (★).'; errEl.classList.add('show'); return;
+    }
+    const users = db.getUsers();
+    if (users.find(x => x.employeeId.toLowerCase() === empId.toLowerCase())) {
+      errEl.textContent = 'An account with this Employee ID already exists.'; errEl.classList.add('show'); return;
+    }
+    const defaultOutlet = db.getOutlets()[0];
+    const user = { id: genId(), employeeId: empId, name, company, iqamaNumber: iqama, phone, position,
+      role: 'staff', outletAccess: [defaultOutlet ? defaultOutlet.id : 'outlet-233'] };
+    users.push(user);
+    db.saveUsers(users);
+    // Also add to employee list for the default outlet
+    const prevOutlet = currentOutletId;
+    currentOutletId = defaultOutlet ? defaultOutlet.id : 'outlet-233';
+    const employees = db.getEmployees();
+    if (!employees.find(e => e.employeeNumber === empId)) {
+      employees.push({ id: genId(), name, employeeNumber: empId, company, iqamaNumber: iqama, phone, position, profilePhoto: null, iqamaDoc: null, passportDoc: null });
+      db.saveEmployees(employees);
+    }
+    currentOutletId = prevOutlet;
+    sucEl.textContent = 'Profile created! You can now sign in.'; sucEl.classList.add('show');
+    setTimeout(() => switchToLogin(), 1500);
+  },
+  logout() {
+    db.clearCurrentUser();
+    currentOutletId = 'outlet-233';
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('loginPage').style.display = 'flex';
+    document.getElementById('loginUsername').value = '';
+    document.getElementById('loginPassword').value = '';
+  },
+  enterApp(user) {
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'flex';
+    document.getElementById('sidebarName').textContent = user.name;
+    document.getElementById('sidebarId').textContent = 'ID: ' + user.employeeId;
+    const av = document.getElementById('sidebarAvatar');
+    av.textContent = user.name.charAt(0).toUpperCase();
+
+    // Role badge
+    const role = user.role || 'staff';
+    document.getElementById('sidebarRoleBadge').textContent = role === 'admin' ? '⭐ Admin' : '👤 Staff';
+
+    // Show admin nav
+    const isAdmin = role === 'admin';
+    document.getElementById('adminNav').style.display = isAdmin ? 'block' : 'none';
+
+    // Build outlet selector
+    const allOutlets = db.getOutlets();
+    const accessible = isAdmin || user.outletAccess === 'all'
+      ? allOutlets
+      : allOutlets.filter(o => (user.outletAccess || []).includes(o.id));
+
+    const selector = document.getElementById('outletSelector');
+    selector.innerHTML = '';
+    accessible.forEach(o => {
+      const opt = document.createElement('option');
+      opt.value = o.id;
+      opt.textContent = o.name + ' ' + o.number;
+      selector.appendChild(opt);
+    });
+
+    if (accessible.length > 0) {
+      currentOutletId = accessible[0].id;
+      selector.value = currentOutletId;
+      document.getElementById('sidebarOutletName').textContent = '🏪 ' + accessible[0].name + ' ' + accessible[0].number;
+    }
+    document.getElementById('outletSelectorWrap').style.display = accessible.length > 1 ? 'block' : 'none';
+
+    showSection('sales');
+  }
+};
+
+function switchToCreate() {
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('createForm').style.display = 'block';
+  document.getElementById('cpError').classList.remove('show');
+  document.getElementById('cpSuccess').classList.remove('show');
+}
+function switchToLogin() {
+  document.getElementById('createForm').style.display = 'none';
+  document.getElementById('loginForm').style.display = 'block';
+  document.getElementById('loginError').classList.remove('show');
+}
+
+function showSection(name) {
+  ['sales','kpi','employees','outlets','users'].forEach(s => {
+    const sec = document.getElementById(s + 'Section');
+    const nav = document.getElementById('nav-' + s);
+    if (sec) sec.classList.toggle('active', s === name);
+    if (nav) nav.classList.toggle('active', s === name);
+  });
+  try {
+    if (name === 'sales') sales.init();
+    if (name === 'kpi') kpi.init();
+    if (name === 'employees') emp.init();
+    if (name === 'outlets') outlets.init();
+    if (name === 'users') usersAdmin.init();
+  } catch(e) { console.error('Section init error:', e); }
+}
+
+function switchOutlet(id) {
+  currentOutletId = id;
+  // Update sidebar outlet name
+  const outletList = db.getOutlets();
+  const o = outletList.find(x => x.id === id);
+  if (o) document.getElementById('sidebarOutletName').textContent = '🏪 ' + o.name + ' ' + o.number;
+  // Force-reset sales module so it reloads data for new outlet
+  sales.currentYm = null;
+  sales.data = null;
+  // Reload whichever section is currently active
+  const active = ['sales','kpi','employees','outlets','users'].find(s => {
+    const sec = document.getElementById(s + 'Section');
+    return sec && sec.classList.contains('active');
+  });
+  if (active) showSection(active);
+  showToast('Switched to ' + (o ? o.name + ' ' + o.number : id));
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+// SALES MODULE
+// ═══════════════════════════════════════════════════════════════
+const sales = {
+  currentYm: null,
+  pickerYear: null,
+  data: null,
+  filteredDates: null,
+  charts: {},
+
+  init(forceReset) {
+    const now = new Date();
+    this.pickerYear = now.getFullYear();
+    // Always reset month when switching outlets
+    if (!this.currentYm || forceReset) {
+      this.currentYm = ymKey(now.getFullYear(), now.getMonth() + 1);
+    }
+    this.renderMonthPicker();
+    this.loadMonth(this.currentYm);
+  },
+
+  renderMonthPicker() {
+    const now = new Date();
+    document.getElementById('pickerYear').textContent = this.pickerYear;
+    const container = document.getElementById('pickerMonths');
+    container.innerHTML = '';
+    for (let m = 1; m <= 12; m++) {
+      const ym = ymKey(this.pickerYear, m);
+      const isFuture = this.pickerYear > now.getFullYear() ||
+        (this.pickerYear === now.getFullYear() && m > now.getMonth() + 1);
+      const hasData = !!(db.getSales(ym).dailyTarget || Object.keys(db.getSales(ym).entries).length);
+      const btn = document.createElement('button');
+      btn.className = 'mpb-month-btn' +
+        (ym === this.currentYm ? ' active' : '') +
+        (hasData && ym !== this.currentYm ? ' has-data' : '') +
+        (isFuture ? ' future' : '');
+      btn.textContent = MONTHS_SHORT[m - 1];
+      btn.title = MONTHS[m - 1] + ' ' + this.pickerYear + (hasData ? ' (has data)' : '');
+      if (!isFuture) btn.onclick = () => this.selectMonth(ym);
+      container.appendChild(btn);
+    }
+    // Scroll the active month into view
+    setTimeout(() => {
+      const active = container.querySelector('.active');
+      if (active) active.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }, 50);
+  },
+
+  changePickerYear(dir) {
+    const now = new Date();
+    const newYear = this.pickerYear + dir;
+    if (newYear < 2024 || newYear > now.getFullYear() + 1) return;
+    this.pickerYear = newYear;
+    this.renderMonthPicker();
+  },
+
+  selectMonth(ym) {
+    this.currentYm = ym;
+    this.renderMonthPicker();
+    this.loadMonth(ym);
+  },
+
+  loadMonth(ym) {
+    this.currentYm = ym;
+    const [y, m] = ym.split('-').map(Number);
+    this.data = db.getSales(ym);
+    document.getElementById('salesMonthLabel').textContent = MONTHS[m - 1] + ' ' + y;
+    document.getElementById('salesDailyTarget').value = this.data.dailyTarget || '';
+    const firstDay = ym + '-01';
+    const lastDay = ym + '-' + padTwo(daysInMonth(y, m));
+    document.getElementById('dateFrom').value = firstDay;
+    document.getElementById('dateTo').value = lastDay;
+    this.filterDates();
+  },
+
+  // Keep old name as alias so any stale references work
+  changeMonth() { this.loadMonth(this.currentYm); },
+
+  updateDailyTarget() {
+    if (!this.data) return;
+    this.data.dailyTarget = parseFloat(document.getElementById('salesDailyTarget').value) || 0;
+    this.renderTable();
+    this.updateMetrics();
+    this.updateCharts();
+    this.autoSave();
+  },
+
+  filterDates() {
+    const from = document.getElementById('dateFrom').value;
+    const to = document.getElementById('dateTo').value;
+    if (!this.currentYm) return;
+    const [y, m] = this.currentYm.split('-').map(Number);
+    const days = daysInMonth(y, m);
+    const allDates = [];
+    for (let d = 1; d <= days; d++) {
+      allDates.push(this.currentYm + '-' + padTwo(d));
+    }
+    this.filteredDates = allDates.filter(d => (!from || d >= from) && (!to || d <= to));
+    this.renderTable();
+    this.updateMetrics();
+    this.updateCharts();
+  },
+
+  resetDateFilter() {
+    const [y, m] = this.currentYm.split('-').map(Number);
+    document.getElementById('dateFrom').value = this.currentYm + '-01';
+    document.getElementById('dateTo').value = this.currentYm + '-' + padTwo(daysInMonth(y, m));
+    this.filterDates();
+  },
+
+  getEntry(date) {
+    return this.data.entries[date] || { sales: '', transactions: '', complaints: '', sos: '' };
+  },
+
+  renderTable() {
+    const tbody = document.getElementById('salesTableBody');
+    const dates = this.filteredDates || [];
+    const target = this.data.dailyTarget || 0;
+    let totalSales = 0, totalTrans = 0, totalComplaints = 0, totalSos = 0, sosCount = 0;
+
+    tbody.innerHTML = '';
+    dates.forEach(date => {
+      const e = this.getEntry(date);
+      const sales = parseFloat(e.sales) || 0;
+      const trans = parseFloat(e.transactions) || 0;
+      const comp = parseFloat(e.complaints) || 0;
+      const sos = parseFloat(e.sos);
+      const avgCheck = trans > 0 ? (sales / trans) : 0;
+      const ipt = trans > 0 ? (comp / trans * 1000) : 0;
+      totalSales += sales; totalTrans += trans; totalComplaints += comp;
+      if (!isNaN(sos) && sos > 0) { totalSos += sos; sosCount++; }
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="white-space:nowrap;font-weight:600">${date}</td>
+        <td>${getDayName(date)}</td>
+        <td style="text-align:right;color:var(--primary)">${target ? fmt(target) : '—'}</td>
+        <td class="input-col" style="background:#fff7ed"><input class="editable-cell" type="number" value="${e.sales||''}" placeholder="Enter amount" data-date="${date}" data-field="sales" oninput="sales.updateEntry(this)" /></td>
+        <td class="input-col" style="background:#f0fdf4"><input class="editable-cell" type="number" value="${e.transactions||''}" placeholder="Enter count" data-date="${date}" data-field="transactions" oninput="sales.updateEntry(this)" /></td>
+        <td class="input-col" style="background:#fef2f2"><input class="editable-cell" type="number" value="${e.complaints||''}" placeholder="0" data-date="${date}" data-field="complaints" oninput="sales.updateEntry(this)" /></td>
+        <td class="input-col" style="background:#f0f9ff"><input class="editable-cell" type="number" step="0.1" min="0" value="${e.sos||''}" placeholder="mins" data-date="${date}" data-field="sos" oninput="sales.updateEntry(this)" /></td>
+        <td data-calc="avgcheck" data-date="${date}" style="text-align:right;color:${avgCheck > 0 ? 'var(--success)' : 'var(--text-muted)'}">${avgCheck > 0 ? fmt(avgCheck, 1) : '—'}</td>
+        <td data-calc="ipt" data-date="${date}" style="text-align:right;color:${ipt > 1 ? 'var(--danger)' : (ipt > 0 ? 'var(--warning)' : 'var(--text-muted)')}">${ipt > 0 ? fmt(ipt, 2) : '—'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Total row
+    const totalAvgCheck = totalTrans > 0 ? totalSales / totalTrans : 0;
+    const totalIpt = totalTrans > 0 ? totalComplaints / totalTrans * 1000 : 0;
+    const avgSosTot = sosCount > 0 ? totalSos / sosCount : 0;
+    const totalRow = document.createElement('tr');
+    totalRow.className = 'total-row';
+    totalRow.innerHTML = `
+      <td colspan="2">TOTAL / MTD</td>
+      <td style="text-align:right">${target ? fmt(target * dates.length) : '—'}</td>
+      <td style="text-align:right">${fmt(totalSales)}</td>
+      <td style="text-align:right">${fmt(totalTrans)}</td>
+      <td style="text-align:right">${fmt(totalComplaints)}</td>
+      <td style="text-align:right;color:${avgSosTot > 0 ? (avgSosTot <= 6 ? 'var(--success)' : 'var(--danger)') : 'var(--text-muted)'};font-weight:700">
+        ${avgSosTot > 0 ? fmt(avgSosTot, 1) + ' min' : '—'}
+      </td>
+      <td style="text-align:right;color:var(--success)">${totalAvgCheck > 0 ? fmt(totalAvgCheck, 2) : '—'}</td>
+      <td style="text-align:right;color:var(--warning)">${totalIpt > 0 ? fmt(totalIpt, 2) : '—'}</td>
+    `;
+    tbody.appendChild(totalRow);
+    document.getElementById('tableRowCount').textContent = dates.length + ' days shown';
+  },
+
+  updateEntry(input) {
+    const date = input.dataset.date;
+    const field = input.dataset.field;
+    if (!this.data.entries[date]) this.data.entries[date] = {};
+    this.data.entries[date][field] = input.value;
+
+    // Live SOS colour feedback: ≤6 min = green, >6 min = red
+    if (field === 'sos') {
+      const v = parseFloat(input.value);
+      if (!isNaN(v) && v > 0) {
+        const ok = v <= 6;
+        input.style.borderColor = ok ? '#10b981' : '#ef4444';
+        input.style.background  = ok ? '#f0fdf4' : '#fef2f2';
+        input.style.color       = ok ? '#166534' : '#991b1b';
+        input.style.fontWeight  = '700';
+      } else {
+        input.style.borderColor = '';
+        input.style.background  = '';
+        input.style.color       = '';
+        input.style.fontWeight  = '';
+      }
+    }
+    // Live-update Avg Check and IPT cells in the same row
+    if (['sales', 'transactions', 'complaints'].includes(field)) {
+      const entry = this.data.entries[date] || {};
+      const s = parseFloat(entry.sales) || 0;
+      const t = parseFloat(entry.transactions) || 0;
+      const c = parseFloat(entry.complaints) || 0;
+      const rowAvg = t > 0 ? s / t : 0;
+      const rowIpt = t > 0 ? (c / t * 1000) : 0;
+
+      const avgCell = document.querySelector(`td[data-calc="avgcheck"][data-date="${date}"]`);
+      if (avgCell) {
+        avgCell.textContent = rowAvg > 0 ? fmt(rowAvg, 1) : '—';
+        avgCell.style.color = rowAvg > 0 ? 'var(--success)' : 'var(--text-muted)';
+      }
+      const iptCell = document.querySelector(`td[data-calc="ipt"][data-date="${date}"]`);
+      if (iptCell) {
+        iptCell.textContent = rowIpt > 0 ? fmt(rowIpt, 2) : '—';
+        iptCell.style.color = rowIpt > 1 ? 'var(--danger)' : (rowIpt > 0 ? 'var(--warning)' : 'var(--text-muted)');
+      }
+
+      // Also update the totals row
+      const dates = this.filteredDates || [];
+      let totSales = 0, totTrans = 0, totComp = 0;
+      dates.forEach(d => {
+        const en = this.data.entries[d] || {};
+        totSales += parseFloat(en.sales) || 0;
+        totTrans += parseFloat(en.transactions) || 0;
+        totComp += parseFloat(en.complaints) || 0;
+      });
+      const totAvg = totTrans > 0 ? totSales / totTrans : 0;
+      const totIpt = totTrans > 0 ? totComp / totTrans * 1000 : 0;
+      const totalRow = document.querySelector('.total-row');
+      if (totalRow) {
+        const cells = totalRow.querySelectorAll('td');
+        // cells[3]=sales, [4]=trans, [5]=comp, [6]=sos, [7]=avgCheck, [8]=ipt
+        if (cells[3]) cells[3].textContent = fmt(totSales);
+        if (cells[4]) cells[4].textContent = fmt(totTrans);
+        if (cells[5]) cells[5].textContent = fmt(totComp);
+        if (cells[7]) { cells[7].textContent = totAvg > 0 ? fmt(totAvg, 2) : '—'; cells[7].style.color = 'var(--success)'; }
+        if (cells[8]) { cells[8].textContent = totIpt > 0 ? fmt(totIpt, 2) : '—'; cells[8].style.color = 'var(--warning)'; }
+      }
+    }
+
+    this.updateMetrics();
+    // Debounce chart updates to avoid sluggishness while typing
+    clearTimeout(this._chartTimer);
+    this._chartTimer = setTimeout(() => this.updateCharts(), 400);
+    // Auto-save silently on every entry
+    this.autoSave();
+  },
+
+  autoSave() {
+    if (!this.currentYm) return;
+    db.saveSales(this.currentYm, this.data);
+    // Flash save button green
+    const btn = document.querySelector('[onclick="sales.saveData()"]');
+    if (btn) {
+      btn.textContent = '✓ Saved';
+      btn.style.background = 'var(--success)';
+      setTimeout(() => {
+        btn.textContent = '💾 Save';
+        btn.style.background = '';
+      }, 1500);
+    }
+    // Refresh has-data dots on month picker
+    this.renderMonthPicker();
+  },
+
+  updateMetrics() {
+    const target = this.data.dailyTarget || 0;
+    const [y, m] = (this.currentYm || '').split('-').map(Number);
+    const totalDays = daysInMonth(y, m);
+    const today = new Date();
+    const todayIsThisMonth = today.getFullYear() === y && today.getMonth() + 1 === m;
+    const elapsedDays = todayIsThisMonth ? today.getDate() : totalDays;
+    let mtdSales = 0, mtdTrans = 0, mtdComplaints = 0, sosSum = 0, sosCount = 0;
+    Object.values(this.data.entries).forEach(e => {
+      mtdSales += parseFloat(e.sales) || 0;
+      mtdTrans += parseFloat(e.transactions) || 0;
+      mtdComplaints += parseFloat(e.complaints) || 0;
+      const s = parseFloat(e.sos);
+      if (!isNaN(s) && s > 0) { sosSum += s; sosCount++; }
+    });
+    const mtdTarget = target * elapsedDays;
+    const mtdPct = mtdTarget > 0 ? (mtdSales / mtdTarget * 100) : 0;
+    const avgCheck = mtdTrans > 0 ? mtdSales / mtdTrans : 0;
+    const ipt = mtdTrans > 0 ? mtdComplaints / mtdTrans * 1000 : 0;
+    const avgSos = sosCount > 0 ? sosSum / sosCount : 0;
+
+    document.getElementById('mDailyTarget').textContent = target ? 'SAR ' + fmt(target) : '—';
+    document.getElementById('mMtdTarget').textContent = mtdTarget ? 'SAR ' + fmt(mtdTarget) : '—';
+    document.getElementById('mMtdTargetDays').textContent = elapsedDays + ' of ' + totalDays + ' days';
+    document.getElementById('mMtdActual').textContent = mtdSales ? 'SAR ' + fmt(mtdSales) : '—';
+    document.getElementById('mMtdPct').textContent = mtdTarget ? fmt(mtdPct, 1) + '% of target' : '';
+    document.getElementById('mMtdTrans').textContent = mtdTrans ? fmt(mtdTrans) : '—';
+    document.getElementById('mAvgCheck').textContent = avgCheck ? 'SAR ' + fmt(avgCheck, 2) : '—';
+    document.getElementById('mIpt').textContent = ipt ? fmt(ipt, 2) : '—';
+    document.getElementById('mComplaints').textContent = fmt(mtdComplaints);
+
+    // SOS metric card — green ≤6, red >6
+    const sosEl = document.getElementById('mSos');
+    if (avgSos > 0) {
+      sosEl.textContent = fmt(avgSos, 1) + ' min';
+      sosEl.className = 'metric-value ' + (avgSos <= 6 ? 'good' : 'bad');
+    } else {
+      sosEl.textContent = '—';
+      sosEl.className = 'metric-value';
+    }
+
+    // Color MTD actual
+    const mtdActualEl = document.getElementById('mMtdActual');
+    if (mtdPct >= 100) mtdActualEl.className = 'metric-value good';
+    else if (mtdPct >= 90) mtdActualEl.className = 'metric-value warn';
+    else if (mtdPct > 0) mtdActualEl.className = 'metric-value bad';
+    else mtdActualEl.className = 'metric-value';
+  },
+
+  updateCharts() {
+    try {
+      const dates = this.filteredDates || [];
+      const target = this.data.dailyTarget || 0;
+      const labels = dates.map(d => d.split('-')[2]);
+      const actuals = dates.map(d => parseFloat((this.data.entries[d] || {}).sales) || 0);
+      const targets = dates.map(() => target);
+      let cumActual = 0, cumTarget = 0;
+      const cumActuals = actuals.map(v => { cumActual += v; return cumActual; });
+      const cumTargets = targets.map(t => { cumTarget += t; return cumTarget; });
+
+      if (this.charts.bar) { this.charts.bar.destroy(); this.charts.bar = null; }
+      if (this.charts.line) { this.charts.line.destroy(); this.charts.line = null; }
+
+      const barEl = document.getElementById('salesBarChart');
+      const lineEl = document.getElementById('salesLineChart');
+      if (!barEl || !lineEl) return;
+
+      this.charts.bar = new Chart(barEl.getContext('2d'), {
+        type: 'bar',
+        data: { labels, datasets: [
+          { label: 'Daily Target', data: targets, backgroundColor: 'rgba(59,130,246,0.3)', borderColor: '#3b82f6', borderWidth: 1 },
+          { label: 'Actual Sales', data: actuals, backgroundColor: 'rgba(16,185,129,0.7)', borderColor: '#10b981', borderWidth: 1 }
+        ]},
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+      });
+
+      this.charts.line = new Chart(lineEl.getContext('2d'), {
+        type: 'line',
+        data: { labels, datasets: [
+          { label: 'MTD Target', data: cumTargets, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)', tension: 0.2, fill: true },
+          { label: 'MTD Actual', data: cumActuals, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.2, fill: true }
+        ]},
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+      });
+    } catch(e) { console.warn('Chart update error:', e); }
+  },
+
+  saveData() {
+    if (!this.currentYm) return;
+    db.saveSales(this.currentYm, this.data);
+    showToast('Sales data saved for ' + ymToLabel(this.currentYm));
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// KPI MODULE
+// ═══════════════════════════════════════════════════════════════
+const kpi = {
+  view: 'monthly',
+  charts: {},
+
+  init() {
+    this.populateSelects();
+    this.loadView();
+  },
+
+  populateSelects() {
+    // Month select
+    const mSel = document.getElementById('kpiMonthSelect');
+    mSel.innerHTML = '';
+    const now = new Date();
+    for (let y = now.getFullYear(); y >= 2024; y--) {
+      for (let m = 12; m >= 1; m--) {
+        if (y === now.getFullYear() && m > now.getMonth() + 1) continue;
+        const ym = ymKey(y, m);
+        const opt = document.createElement('option');
+        opt.value = ym; opt.textContent = MONTHS[m-1] + ' ' + y;
+        mSel.appendChild(opt);
+      }
+    }
+    // Quarter select
+    const qSel = document.getElementById('kpiQuarterSelect');
+    qSel.innerHTML = '';
+    ['Q1','Q2','Q3','Q4'].forEach(q => {
+      const opt = document.createElement('option');
+      opt.value = q; opt.textContent = q;
+      qSel.appendChild(opt);
+    });
+    // Year select
+    const ySel = document.getElementById('kpiYearSelect');
+    ySel.innerHTML = '';
+    for (let y = now.getFullYear(); y >= 2024; y--) {
+      const opt = document.createElement('option');
+      opt.value = y; opt.textContent = y;
+      ySel.appendChild(opt);
+    }
+    // KPI Edit month select
+    const keSel = document.getElementById('kpiEditMonth');
+    keSel.innerHTML = mSel.innerHTML;
+  },
+
+  setView(v) {
+    this.view = v;
+    ['M','Q','A'].forEach(x => {
+      document.getElementById('kpiToggle' + x).classList.toggle('active', x.toLowerCase()[0] === v[0]);
+    });
+    document.getElementById('kpiMonthCtrl').style.display = v === 'monthly' ? '' : 'none';
+    document.getElementById('kpiQuarterCtrl').style.display = v === 'quarterly' ? '' : 'none';
+    this.loadView();
+  },
+
+  getSelectedMonths() {
+    const year = parseInt(document.getElementById('kpiYearSelect').value);
+    if (this.view === 'monthly') {
+      return [document.getElementById('kpiMonthSelect').value];
+    } else if (this.view === 'quarterly') {
+      const q = document.getElementById('kpiQuarterSelect').value;
+      return QUARTERS[q].map(m => ymKey(year, m));
+    } else {
+      return Array.from({length:12}, (_,i) => ymKey(year, i+1));
+    }
+  },
+
+  getDataForMonths(yms) {
+    return yms.map(ym => db.getKpi(ym)).filter(Boolean);
+  },
+
+  aggregateData(dArr) {
+    if (!dArr.length) return null;
+    const sum = (field) => dArr.reduce((s,d) => s + (parseFloat(d[field]) || 0), 0);
+    const avg = (field) => { const vals = dArr.map(d => parseFloat(d[field])).filter(v => !isNaN(v)); return vals.length ? vals.reduce((a,b) => a+b, 0)/vals.length : null; };
+    const target = sum('target');
+    const actual = sum('actual');
+    const orders = sum('orders');
+    return {
+      target, actual,
+      achPct: target > 0 ? actual/target*100 : null,
+      orders,
+      avc: orders > 0 ? actual/orders : avg('avc'),
+      sos: avg('sos'),
+      crm: sum('crm'),
+      ipt: orders > 0 ? (sum('crm') / orders * 1000) : avg('ipt'),
+      quality: avg('quality'),
+      mystery: avg('mystery'),
+      wastePct: avg('wastePct'),
+      idealPct: avg('idealPct'),
+      actualPct: avg('actualPct'),
+      pac: avg('pac'), ebidta: avg('ebidta'), labour: avg('labour'),
+    };
+  },
+
+  loadView() {
+    const yms = this.getSelectedMonths();
+    const dataArr = yms.map(ym => {
+      const d = db.getKpi(ym);
+      return d ? { ...d, _ym: ym } : null;
+    });
+    const aggregated = this.aggregateData(dataArr.filter(Boolean));
+    this.updateMetricCards(aggregated);
+    this.renderTable(dataArr, yms);
+    this.updateCharts(dataArr, yms);
+  },
+
+  updateMetricCards(d) {
+    if (!d) {
+      ['kpiTarget','kpiActual','kpiAchPct','kpiOrders','kpiAvc','kpiIpt','kpiSos','kpiQuality'].forEach(id => {
+        document.getElementById(id).textContent = '—';
+      });
+      return;
+    }
+    const fmt2 = (v, dec, prefix='', suf='') => v !== null && v !== undefined ? prefix + fmt(v, dec) + suf : '—';
+    document.getElementById('kpiTarget').textContent = d.target ? 'SAR ' + fmt(d.target) : '—';
+    document.getElementById('kpiActual').textContent = d.actual ? 'SAR ' + fmt(d.actual) : '—';
+    const achEl = document.getElementById('kpiAchPct');
+    achEl.textContent = d.achPct ? fmt(d.achPct, 1) + '%' : '—';
+    achEl.className = 'metric-value ' + (d.achPct >= 100 ? 'good' : (d.achPct >= 90 ? 'warn' : (d.achPct > 0 ? 'bad' : '')));
+    document.getElementById('kpiOrders').textContent = fmt2(d.orders);
+    document.getElementById('kpiAvc').textContent = d.avc ? 'SAR ' + fmt(d.avc, 2) : '—';
+    document.getElementById('kpiIpt').textContent = fmt2(d.ipt, 3);
+    document.getElementById('kpiSos').textContent = fmt2(d.sos, 2, '', ' min');
+    document.getElementById('kpiQuality').textContent = fmt2(d.quality, 1);
+  },
+
+  renderTable(dataArr, yms) {
+    const tbody = document.getElementById('kpiTableBody');
+    tbody.innerHTML = '';
+    yms.forEach((ym, i) => {
+      const d = dataArr[i];
+      const [y, m] = ym.split('-').map(Number);
+      const tr = document.createElement('tr');
+      if (!d) {
+        tr.innerHTML = `<td>${MONTHS_SHORT[m-1]} ${y}</td><td>${getQuarter(m)}</td>` + '<td colspan="11" style="color:var(--text-muted);text-align:center">No data</td>' +
+          `<td><button class="btn btn-outline btn-sm" onclick="kpi.editMonth('${ym}')">+ Add</button></td>`;
+      } else {
+        const achPct = d.target > 0 ? d.actual/d.target*100 : null;
+        const avc = d.orders > 0 ? d.actual/d.orders : (d.avc || null);
+        const ipt = d.orders > 0 ? (d.crm / d.orders * 1000) : (d.ipt || null);
+        tr.innerHTML = `
+          <td style="font-weight:600;white-space:nowrap">${MONTHS_SHORT[m-1]} ${y}</td>
+          <td><span class="pill pill-blue">${getQuarter(m)}</span></td>
+          <td style="text-align:right">${d.target ? fmt(d.target) : '—'}</td>
+          <td style="text-align:right">${d.actual ? fmt(d.actual) : '—'}</td>
+          <td style="text-align:right">
+            ${achPct !== null ? `<span class="pill ${achPct>=100?'pill-green':achPct>=90?'pill-yellow':'pill-red'}">${fmt(achPct,1)}%</span>` : '—'}
+          </td>
+          <td style="text-align:right">${d.orders ? fmt(d.orders) : '—'}</td>
+          <td style="text-align:right">${avc ? fmt(avc,2) : '—'}</td>
+          <td style="text-align:right">${d.sos ? fmt(d.sos,2)+' min' : '—'}</td>
+          <td style="text-align:right">${d.crm !== undefined && d.crm !== null ? fmt(d.crm) : '—'}</td>
+          <td style="text-align:right">${ipt !== null ? fmt(ipt,3) : '—'}</td>
+          <td style="text-align:right">${d.quality !== undefined && d.quality !== null ? fmt(d.quality,1) : '—'}</td>
+          <td style="text-align:right">${d.mystery !== undefined && d.mystery !== null ? fmt(d.mystery,1) : '—'}</td>
+          <td style="text-align:right">${d.wastePct !== undefined && d.wastePct !== null ? fmt(d.wastePct,2)+'%' : '—'}</td>
+          <td><button class="btn btn-outline btn-sm" onclick="kpi.editMonth('${ym}')">✏️</button></td>
+        `;
+      }
+      tbody.appendChild(tr);
+    });
+  },
+
+  updateCharts(dataArr, yms) {
+    try {
+    const labels = yms.map(ym => { const [y,m] = ym.split('-').map(Number); return MONTHS_SHORT[m-1] + ' ' + y; });
+    const targets = dataArr.map(d => d ? (d.target || 0) : 0);
+    const actuals = dataArr.map(d => d ? (d.actual || 0) : 0);
+    const avcs = dataArr.map(d => d ? (d.orders > 0 ? d.actual/d.orders : (d.avc || 0)) : 0);
+    const ipts = dataArr.map(d => d ? (d.orders > 0 ? (d.crm||0)/d.orders*1000 : (d.ipt || 0)) : 0);
+    const qualities = dataArr.map(d => d ? (d.quality || 0) : 0);
+    const mysteries = dataArr.map(d => d ? (d.mystery || 0) : 0);
+
+    ['kpiSalesChart','kpiAvcChart','kpiIptChart','kpiQualityChart'].forEach(id => {
+      if (this.charts[id]) { this.charts[id].destroy(); this.charts[id] = null; }
+    });
+
+    this.charts.kpiSalesChart = new Chart(document.getElementById('kpiSalesChart').getContext('2d'), {
+      type: 'bar',
+      data: { labels, datasets: [
+        { label: 'Target', data: targets, backgroundColor: 'rgba(59,130,246,0.4)', borderColor: '#3b82f6', borderWidth: 1 },
+        { label: 'Actual', data: actuals, backgroundColor: 'rgba(16,185,129,0.7)', borderColor: '#10b981', borderWidth: 1 }
+      ]},
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+    });
+    this.charts.kpiAvcChart = new Chart(document.getElementById('kpiAvcChart').getContext('2d'), {
+      type: 'line',
+      data: { labels, datasets: [{ label: 'AVC (SAR)', data: avcs, borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.1)', tension: 0.3, fill: true }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+    });
+    this.charts.kpiIptChart = new Chart(document.getElementById('kpiIptChart').getContext('2d'), {
+      type: 'line',
+      data: { labels, datasets: [{ label: 'IPT', data: ipts, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)', tension: 0.3, fill: true }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+    });
+    this.charts.kpiQualityChart = new Chart(document.getElementById('kpiQualityChart').getContext('2d'), {
+      type: 'bar',
+      data: { labels, datasets: [
+        { label: 'Quality', data: qualities, backgroundColor: 'rgba(99,102,241,0.6)', borderColor: '#6366f1', borderWidth: 1 },
+        { label: 'Mystery Shopper', data: mysteries, backgroundColor: 'rgba(236,72,153,0.5)', borderColor: '#ec4899', borderWidth: 1 }
+      ]},
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { max: 120 } } }
+    });
+    } catch(e) { console.warn('KPI chart error:', e); }
+  },
+
+  openEditModal() {
+    const selYm = this.view === 'monthly' ? document.getElementById('kpiMonthSelect').value : '';
+    if (selYm) document.getElementById('kpiEditMonth').value = selYm;
+    this.loadEditForm();
+    openModal('kpiEditModal');
+  },
+
+  editMonth(ym) {
+    document.getElementById('kpiEditMonth').value = ym;
+    this.loadEditForm();
+    openModal('kpiEditModal');
+  },
+
+  loadEditForm() {
+    const ym = document.getElementById('kpiEditMonth').value;
+    const d = db.getKpi(ym) || {};
+    const fields = ['target','actual','targetAds','actualAds','orders','walkin','sos','crm','quality','mystery','idealPct','actualPct','wastePct','pac','ebidta','labour'];
+    fields.forEach(f => {
+      const el = document.getElementById('ke_' + f);
+      if (el) el.value = d[f] !== undefined && d[f] !== null ? d[f] : '';
+    });
+  },
+
+  saveEdit() {
+    const ym = document.getElementById('kpiEditMonth').value;
+    if (!ym) { showToast('Please select a month', 'error'); return; }
+    const existing = db.getKpi(ym) || {};
+    const fields = ['target','actual','targetAds','actualAds','orders','walkin','sos','crm','quality','mystery','idealPct','actualPct','wastePct','pac','ebidta','labour'];
+    fields.forEach(f => {
+      const el = document.getElementById('ke_' + f);
+      if (el) {
+        const v = el.value;
+        existing[f] = v !== '' ? parseFloat(v) : null;
+      }
+    });
+    existing.month = ym;
+    db.saveKpi(ym, existing);
+    closeModal('kpiEditModal');
+    showToast('KPI data saved for ' + ymToLabel(ym));
+    this.loadView();
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// EMPLOYEE MODULE
+// ═══════════════════════════════════════════════════════════════
+const emp = {
+  uploadedFiles: { photo: null, iqama: null, passport: null },
+
+  init() {
+    this.renderGrid();
+  },
+
+  search() {
+    this.renderGrid(document.getElementById('empSearch').value);
+  },
+
+  renderGrid(query = '') {
+    const employees = db.getEmployees();
+    const q = query.toLowerCase();
+    const filtered = q ? employees.filter(e =>
+      (e.name || '').toLowerCase().includes(q) ||
+      (e.employeeNumber || '').toLowerCase().includes(q) ||
+      (e.company || '').toLowerCase().includes(q) ||
+      (e.position || '').toLowerCase().includes(q)
+    ) : employees;
+
+    document.getElementById('empCount').textContent = employees.length + ' employee' + (employees.length !== 1 ? 's' : '') + (q ? ' (' + filtered.length + ' shown)' : '');
+    const grid = document.getElementById('empGrid');
+    const noData = document.getElementById('empNoData');
+    grid.innerHTML = '';
+
+    if (!filtered.length) {
+      noData.style.display = 'block'; grid.style.display = 'none'; return;
+    }
+    noData.style.display = 'none'; grid.style.display = 'grid';
+
+    filtered.forEach(e => {
+      const card = document.createElement('div');
+      card.className = 'emp-card';
+      const initials = (e.name || '?').split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+      const avatarHtml = e.profilePhoto
+        ? `<img src="${e.profilePhoto}" alt="${e.name}" />`
+        : initials;
+      card.innerHTML = `
+        <div class="emp-card-header">
+          <div class="emp-avatar">${avatarHtml}</div>
+          <div>
+            <div class="emp-name">${e.name || '—'}</div>
+            <div class="emp-position">${e.position || 'Employee'}</div>
+          </div>
+        </div>
+        <div class="emp-info-row"><span class="emp-info-label">ID:</span><span>${e.employeeNumber || '—'}</span></div>
+        <div class="emp-info-row"><span class="emp-info-label">Company:</span><span>${e.company || '—'}</span></div>
+        <div class="emp-info-row"><span class="emp-info-label">Phone:</span><span>${e.phone || '—'}</span></div>
+        <div class="emp-info-row"><span class="emp-info-label">Iqama:</span><span>${e.iqamaNumber ? '●●●●' + e.iqamaNumber.slice(-4) : '—'}</span></div>
+        <div class="emp-actions">
+          <button class="btn btn-primary btn-sm" onclick="emp.viewEmployee('${e.id}')">View</button>
+          <button class="btn btn-outline btn-sm" onclick="emp.openEditModal('${e.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="emp.deleteEmployee('${e.id}')">Delete</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  },
+
+  openAddModal() {
+    this.uploadedFiles = { photo: null, iqama: null, passport: null };
+    document.getElementById('empModalTitle').textContent = 'Add New Employee';
+    document.getElementById('empEditId').value = '';
+    ['name','empNum','company','position','iqamaNum','phone','passport','baladiyaNum','baladiyaExp'].forEach(f => {
+      document.getElementById('em_' + f).value = '';
+    });
+    ['photo','iqama','passport'].forEach(f => {
+      document.getElementById(f + 'UploadArea').classList.remove('has-file');
+      document.getElementById(f + 'Preview').style.display = 'none';
+      document.getElementById(f + 'Preview').innerHTML = '';
+      document.getElementById(f + 'FileInput').value = '';
+    });
+    document.getElementById('empError').classList.remove('show');
+    openModal('empModal');
+  },
+
+  openEditModal(id) {
+    const employees = db.getEmployees();
+    const e = employees.find(x => x.id === id);
+    if (!e) return;
+    this.uploadedFiles = { photo: e.profilePhoto, iqama: e.iqamaDoc, passport: e.passportDoc };
+    document.getElementById('empModalTitle').textContent = 'Edit Employee';
+    document.getElementById('empEditId').value = id;
+    document.getElementById('em_name').value = e.name || '';
+    document.getElementById('em_empNum').value = e.employeeNumber || '';
+    document.getElementById('em_company').value = e.company || '';
+    document.getElementById('em_position').value = e.position || '';
+    document.getElementById('em_iqamaNum').value = e.iqamaNumber || '';
+    document.getElementById('em_phone').value = e.phone || '';
+    document.getElementById('em_passport').value = e.passportNumber || '';
+    document.getElementById('em_baladiyaNum').value = e.baladiyaCardNumber || '';
+    document.getElementById('em_baladiyaExp').value = e.baladiyaCardExpiry || '';
+    // Show existing previews
+    if (e.profilePhoto) this.showPreview('photo', e.profilePhoto, 'Profile Photo');
+    else { document.getElementById('photoPreview').style.display = 'none'; document.getElementById('photoUploadArea').classList.remove('has-file'); }
+    if (e.iqamaDoc) this.showPreview('iqama', e.iqamaDoc, 'Iqama Doc');
+    else { document.getElementById('iqamaPreview').style.display = 'none'; document.getElementById('iqamaUploadArea').classList.remove('has-file'); }
+    if (e.passportDoc) this.showPreview('passport', e.passportDoc, 'Passport Doc');
+    else { document.getElementById('passportPreview').style.display = 'none'; document.getElementById('passportUploadArea').classList.remove('has-file'); }
+    document.getElementById('empError').classList.remove('show');
+    openModal('empModal');
+  },
+
+  handleFileUpload(type, input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const data = ev.target.result;
+      this.uploadedFiles[type] = data;
+      this.showPreview(type, data, file.name);
+    };
+    reader.readAsDataURL(file);
+  },
+
+  showPreview(type, data, name) {
+    const previewEl = document.getElementById(type + 'Preview');
+    const areaEl = document.getElementById(type + 'UploadArea');
+    areaEl.classList.add('has-file');
+    previewEl.style.display = 'flex';
+    if (data.startsWith('data:image')) {
+      previewEl.innerHTML = `<img src="${data}" style="width:50px;height:50px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0" /> <span style="font-size:0.82rem;color:var(--text-muted)">${name}</span>`;
+    } else {
+      previewEl.innerHTML = `<span style="font-size:1.5rem">📄</span> <span style="font-size:0.82rem;color:var(--text-muted)">${name}</span>`;
+    }
+  },
+
+  saveEmployee() {
+    const errEl = document.getElementById('empError');
+    errEl.classList.remove('show');
+    const name = document.getElementById('em_name').value.trim();
+    const empNum = document.getElementById('em_empNum').value.trim();
+    const company = document.getElementById('em_company').value.trim();
+    const iqamaNum = document.getElementById('em_iqamaNum').value.trim();
+    const phone = document.getElementById('em_phone').value.trim();
+    if (!name || !empNum || !company || !iqamaNum || !phone) {
+      errEl.textContent = 'Please fill all required fields: Name, Employee Number, Company, Iqama Number, Phone.';
+      errEl.classList.add('show'); return;
+    }
+    const employees = db.getEmployees();
+    const editId = document.getElementById('empEditId').value;
+    const empData = {
+      id: editId || genId(),
+      name, employeeNumber: empNum, company,
+      position: document.getElementById('em_position').value.trim(),
+      iqamaNumber: iqamaNum,
+      phone,
+      passportNumber: document.getElementById('em_passport').value.trim(),
+      baladiyaCardNumber: document.getElementById('em_baladiyaNum').value.trim(),
+      baladiyaCardExpiry: document.getElementById('em_baladiyaExp').value,
+      profilePhoto: this.uploadedFiles.photo,
+      iqamaDoc: this.uploadedFiles.iqama,
+      passportDoc: this.uploadedFiles.passport,
+    };
+    if (editId) {
+      const idx = employees.findIndex(e => e.id === editId);
+      if (idx !== -1) employees[idx] = empData;
+    } else {
+      employees.push(empData);
+    }
+    db.saveEmployees(employees);
+    closeModal('empModal');
+    showToast('Employee ' + (editId ? 'updated' : 'added') + ' successfully!');
+    this.renderGrid(document.getElementById('empSearch').value);
+  },
+
+  viewEmployee(id) {
+    const employees = db.getEmployees();
+    const e = employees.find(x => x.id === id);
+    if (!e) return;
+    const initials = (e.name || '?').split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+    const avatarHtml = e.profilePhoto
+      ? `<img src="${e.profilePhoto}" style="width:100%;height:100%;object-fit:cover" />`
+      : initials;
+    const field = (label, val) => val ? `<div class="emp-info-row mb-2"><span class="emp-info-label" style="width:160px;font-weight:700;color:var(--text-muted)">${label}:</span><span>${val}</span></div>` : '';
+    const docLink = (label, data) => data
+      ? `<div class="mb-2"><span style="font-weight:700;color:var(--text-muted);font-size:0.82rem">${label}:</span><br/><a class="doc-link mt-1" href="${data}" target="_blank">📎 View Document</a></div>`
+      : '';
+    document.getElementById('empViewBody').innerHTML = `
+      <div style="display:flex;align-items:center;gap:20px;margin-bottom:20px">
+        <div class="emp-avatar" style="width:80px;height:80px;font-size:1.8rem">${avatarHtml}</div>
+        <div>
+          <div style="font-size:1.3rem;font-weight:700">${e.name}</div>
+          <div style="color:var(--text-muted)">${e.position || 'Employee'} — ${e.company || ''}</div>
+        </div>
+      </div>
+      <hr class="divider" />
+      <div class="section-divider">Personal Details</div>
+      ${field('Employee Number', e.employeeNumber)}
+      ${field('Company', e.company)}
+      ${field('Position', e.position)}
+      ${field('Phone', e.phone)}
+      ${field('Iqama Number', e.iqamaNumber)}
+      ${field('Passport Number', e.passportNumber)}
+      ${field('Baladiya Card No.', e.baladiyaCardNumber)}
+      ${field('Baladiya Expiry', e.baladiyaCardExpiry)}
+      <div class="section-divider">Documents</div>
+      ${docLink('Iqama Document', e.iqamaDoc)}
+      ${docLink('Passport Document', e.passportDoc)}
+    `;
+    document.getElementById('empViewEditBtn').onclick = () => { closeModal('empViewModal'); emp.openEditModal(id); };
+    openModal('empViewModal');
+  },
+
+  deleteEmployee(id) {
+    if (!confirm('Are you sure you want to delete this employee?')) return;
+    const employees = db.getEmployees().filter(e => e.id !== id);
+    db.saveEmployees(employees);
+    showToast('Employee deleted');
+    this.renderGrid(document.getElementById('empSearch').value);
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// OUTLETS MODULE
+// ═══════════════════════════════════════════════════════════════
+const outlets = {
+  init() {
+    this.renderTable();
+  },
+
+  renderTable() {
+    const list = db.getOutlets();
+    const tbody = document.getElementById('outletsTableBody');
+    tbody.innerHTML = '';
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="no-data">No outlets yet</td></tr>';
+      return;
+    }
+    list.forEach(o => {
+      const tr = document.createElement('tr');
+      const isCurrent = o.id === currentOutletId;
+      tr.innerHTML = `
+        <td style="font-weight:700">${o.name} ${isCurrent ? '<span class="pill pill-green" style="margin-left:6px">Active</span>' : ''}</td>
+        <td>${o.number}</td>
+        <td>${o.location || '—'}</td>
+        <td style="font-size:0.78rem;color:var(--text-muted)">${o.id}</td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-outline btn-sm" onclick="outlets.openEditModal('${o.id}')">✏️ Edit</button>
+            ${!isCurrent ? `<button class="btn btn-danger btn-sm" onclick="outlets.deleteOutlet('${o.id}')">Delete</button>` : ''}
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  },
+
+  openAddModal() {
+    document.getElementById('outletModalTitle').textContent = 'Add Outlet';
+    document.getElementById('outletEditId').value = '';
+    document.getElementById('ol_name').value = '';
+    document.getElementById('ol_number').value = '';
+    document.getElementById('ol_location').value = '';
+    document.getElementById('outletError').classList.remove('show');
+    openModal('outletModal');
+  },
+
+  openEditModal(id) {
+    const list = db.getOutlets();
+    const o = list.find(x => x.id === id);
+    if (!o) return;
+    document.getElementById('outletModalTitle').textContent = 'Edit Outlet';
+    document.getElementById('outletEditId').value = id;
+    document.getElementById('ol_name').value = o.name;
+    document.getElementById('ol_number').value = o.number;
+    document.getElementById('ol_location').value = o.location || '';
+    document.getElementById('outletError').classList.remove('show');
+    openModal('outletModal');
+  },
+
+  saveOutlet() {
+    const errEl = document.getElementById('outletError');
+    errEl.classList.remove('show');
+    const name = document.getElementById('ol_name').value.trim();
+    const number = document.getElementById('ol_number').value.trim();
+    const location = document.getElementById('ol_location').value.trim();
+    if (!name || !number) {
+      errEl.textContent = 'Store Name and Number are required.';
+      errEl.classList.add('show'); return;
+    }
+    const editId = document.getElementById('outletEditId').value;
+    const list = db.getOutlets();
+    if (editId) {
+      const idx = list.findIndex(x => x.id === editId);
+      if (idx !== -1) { list[idx].name = name; list[idx].number = number; list[idx].location = location; }
+    } else {
+      const newId = 'outlet-' + number + '-' + Date.now().toString(36);
+      list.push({ id: newId, name, number, location });
+    }
+    db.saveOutlets(list);
+    closeModal('outletModal');
+    showToast('Outlet saved!');
+    this.renderTable();
+    // Refresh outlet selector for current user
+    const cu = db.getCurrentUser();
+    if (cu) { const fresh = db.getUsers().find(u => u.id === cu.id) || cu; auth.enterApp(fresh); }
+  },
+
+  deleteOutlet(id) {
+    if (!confirm('Delete this outlet? All its data will remain but the outlet will be removed.')) return;
+    const list = db.getOutlets().filter(o => o.id !== id);
+    db.saveOutlets(list);
+    // Remove from all users' outletAccess arrays
+    const users = db.getUsers().map(u => {
+      if (Array.isArray(u.outletAccess)) u.outletAccess = u.outletAccess.filter(x => x !== id);
+      return u;
+    });
+    db.saveUsers(users);
+    showToast('Outlet deleted');
+    this.renderTable();
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// USERS ADMIN MODULE
+// ═══════════════════════════════════════════════════════════════
+const usersAdmin = {
+  init() {
+    this.renderTable();
+  },
+
+  renderTable() {
+    const users = db.getUsers();
+    const allOutlets = db.getOutlets();
+    const tbody = document.getElementById('usersTableBody');
+    tbody.innerHTML = '';
+    if (!users.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="no-data">No users</td></tr>';
+      return;
+    }
+    users.forEach(u => {
+      const role = u.role || 'staff';
+      const accessLabel = u.outletAccess === 'all' ? 'All Outlets' :
+        Array.isArray(u.outletAccess) && u.outletAccess.length
+          ? u.outletAccess.map(id => { const o = allOutlets.find(x => x.id === id); return o ? o.name + ' ' + o.number : id; }).join(', ')
+          : 'None';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="font-weight:600">${u.name}</td>
+        <td>${u.employeeId}</td>
+        <td>${u.company || '—'}</td>
+        <td><span class="pill ${role === 'admin' ? 'pill-blue' : 'pill-gray'}">${role}</span></td>
+        <td style="font-size:0.82rem;color:var(--text-muted);max-width:200px">${accessLabel}</td>
+        <td><button class="btn btn-outline btn-sm" onclick="usersAdmin.openEditModal('${u.id}')">✏️ Edit</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  },
+
+  openEditModal(id) {
+    const users = db.getUsers();
+    const u = users.find(x => x.id === id);
+    if (!u) return;
+    document.getElementById('ue_userId').value = id;
+    document.getElementById('ue_userInfo').innerHTML =
+      `<strong>${u.name}</strong> &nbsp;·&nbsp; ID: ${u.employeeId} &nbsp;·&nbsp; ${u.company || ''}`;
+    document.getElementById('ue_role').value = u.role || 'staff';
+    document.getElementById('userEditError').classList.remove('show');
+
+    // Build outlet checkboxes
+    const allOutlets = db.getOutlets();
+    const isAll = u.outletAccess === 'all';
+    document.getElementById('ue_allAccess').checked = isAll;
+    const cb = document.getElementById('ue_outletCheckboxes');
+    cb.innerHTML = '';
+    allOutlets.forEach(o => {
+      const checked = isAll || (Array.isArray(u.outletAccess) && u.outletAccess.includes(o.id));
+      cb.innerHTML += `<label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" class="outlet-access-cb" value="${o.id}" ${checked ? 'checked' : ''} />
+        <span style="font-size:0.85rem">${o.name} ${o.number}</span>
+      </label>`;
+    });
+    openModal('userEditModal');
+  },
+
+  toggleAllAccess(cb) {
+    document.querySelectorAll('.outlet-access-cb').forEach(el => { el.checked = cb.checked; el.disabled = cb.checked; });
+  },
+
+  saveUser() {
+    const errEl = document.getElementById('userEditError');
+    errEl.classList.remove('show');
+    const id = document.getElementById('ue_userId').value;
+    const role = document.getElementById('ue_role').value;
+    const isAll = document.getElementById('ue_allAccess').checked;
+    const selectedOutlets = isAll ? 'all' :
+      Array.from(document.querySelectorAll('.outlet-access-cb:checked')).map(el => el.value);
+    if (!isAll && (!Array.isArray(selectedOutlets) || !selectedOutlets.length)) {
+      errEl.textContent = 'Select at least one outlet or check All Outlets.';
+      errEl.classList.add('show'); return;
+    }
+    const users = db.getUsers();
+    const idx = users.findIndex(u => u.id === id);
+    if (idx !== -1) { users[idx].role = role; users[idx].outletAccess = selectedOutlets; }
+    db.saveUsers(users);
+    closeModal('userEditModal');
+    showToast('User updated!');
+    this.renderTable();
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// APP INITIALIZATION
+// ═══════════════════════════════════════════════════════════════
+function initApp() {
+  // Ensure default outlet exists
+  const outletList = db.getOutlets();
+  if (!outletList.find(o => o.id === 'outlet-233')) {
+    outletList.push({ id: 'outlet-233', name: 'AL-QUSUR', number: '233', location: '' });
+    db.saveOutlets(outletList);
+  }
+
+  // Pre-load KPI data scoped to outlet-233
+  currentOutletId = 'outlet-233';
+  initPreloadedKpi();
+
+  // Ensure default admin user exists with role
+  const users = db.getUsers();
+  const adminIdx = users.findIndex(u => u.employeeId === 'ADMIN');
+  if (adminIdx === -1) {
+    users.push({ id: genId(), employeeId: 'ADMIN', name: 'Admin User', company: 'AL-QUSUR 233',
+      iqamaNumber: 'admin1234', phone: '', position: 'Manager', role: 'admin', outletAccess: 'all' });
+    db.saveUsers(users);
+  } else if (!users[adminIdx].role) {
+    // Migrate existing admin — add role/outletAccess
+    users[adminIdx].role = 'admin';
+    users[adminIdx].outletAccess = 'all';
+    db.saveUsers(users);
+  }
+
+  // Check for saved session
+  const currentUser = db.getCurrentUser();
+  if (currentUser) {
+    // Re-fetch fresh user data in case it changed
+    const freshUser = db.getUsers().find(u => u.id === currentUser.id) || currentUser;
+    auth.enterApp(freshUser);
+  }
+  // Nav buttons
+  ['sales','kpi','employees','outlets','users'].forEach(s => {
+    const el = document.getElementById('nav-' + s);
+    if (el) el.onclick = () => showSection(s);
+  });
+  // KPI edit month change
+  document.getElementById('kpiEditMonth').addEventListener('change', () => kpi.loadEditForm());
+}
+
+// Enter key on login
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('loginPage').style.display !== 'none') {
+    if (document.getElementById('createForm').style.display !== 'none') auth.createProfile();
+    else auth.login();
+  }
+});
+</script>
+</body>
+</html>
